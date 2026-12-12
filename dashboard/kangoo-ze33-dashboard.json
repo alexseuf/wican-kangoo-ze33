@@ -254,17 +254,6 @@
             },
             {
               "type": "tile",
-              "entity": "device_tracker.heidelbridge",
-              "name": "WLAN-Erreichbarkeit (FRITZ!Box)",
-              "grid_options": {
-                "columns": 6
-              },
-              "tap_action": {
-                "action": "more-info"
-              }
-            },
-            {
-              "type": "tile",
               "entity": "binary_sensor.wican_device_ecu_status",
               "name": "ECU-Kommunikation",
               "grid_options": {
@@ -731,7 +720,7 @@
             },
             {
               "type": "custom:plotly-graph",
-              "title": "Einzelzellspannungen · aktueller Empfang",
+              "title": "Einzelzellspannungen · automatische Spannungsskala",
               "raw_plotly_config": true,
               "refresh_interval": 10,
               "hours_to_show": 0.1,
@@ -743,7 +732,7 @@
                   "x": "$ex Array.from({length:96},(_,i)=>i+1)",
                   "y": "$ex Array.from({length:96},(_,i)=>{const s=hass.states[\"sensor.wican_device_hv_c_v_\"+String(i+1).padStart(3,\"0\")];const v=Number(s?.state);const age=Date.now()-Date.parse(s?.last_reported||s?.last_updated||\"\");return hass.states[\"binary_sensor.wican_device_ecu_status\"]?.state===\"on\" && s && Number.isFinite(v) && v>=2 && v<=5 && age>=0 && age<=120000 ? v : null;})",
                   "marker": {
-                    "color": "#579aab"
+                    "color": "$ex (()=>{const a=Array.from({length:96},(_,i)=>{const s=hass.states[\"sensor.wican_device_hv_c_v_\"+String(i+1).padStart(3,\"0\")];const v=Number(s?.state);const age=Date.now()-Date.parse(s?.last_reported||s?.last_updated||\"\");return hass.states[\"binary_sensor.wican_device_ecu_status\"]?.state===\"on\" && s && Number.isFinite(v) && v>=2 && v<=5 && age>=0 && age<=120000 ? v : null;});const b=a.filter(v=>v!==null);const lo=Math.min(...b),hi=Math.max(...b);return a.map(v=>v===null?\"#9e9e9e\":b.length===96&&lo!==hi&&v===lo?\"#1976d2\":b.length===96&&lo!==hi&&v===hi?\"#d32f2f\":\"#43a047\");})()"
                   },
                   "hovertemplate": "Zelle %{x}: %{y:.3f} V<extra></extra>"
                 }
@@ -752,9 +741,9 @@
                 "height": 350,
                 "showlegend": false,
                 "margin": {
-                  "l": 55,
-                  "r": 12,
-                  "t": 12,
+                  "l": 65,
+                  "r": 15,
+                  "t": 15,
                   "b": 48
                 },
                 "xaxis": {
@@ -768,15 +757,12 @@
                 },
                 "yaxis": {
                   "title": "Spannung (V)",
-                  "range": [
-                    2,
-                    5
-                  ],
+                  "range": "$ex (()=>{const a=(Array.from({length:96},(_,i)=>{const s=hass.states[\"sensor.wican_device_hv_c_v_\"+String(i+1).padStart(3,\"0\")];const v=Number(s?.state);const age=Date.now()-Date.parse(s?.last_reported||s?.last_updated||\"\");return hass.states[\"binary_sensor.wican_device_ecu_status\"]?.state===\"on\" && s && Number.isFinite(v) && v>=2 && v<=5 && age>=0 && age<=120000 ? v : null;})).filter(v=>v!==null);if(!a.length)return [2,5];const lo=Math.min(...a),hi=Math.max(...a);const pad=Math.max(0.01,(hi-lo)*0.15);return [Math.floor((lo-pad)*100)/100,Math.ceil((hi+pad)*100)/100];})()",
                   "tickformat": ".3f"
                 }
               },
               "config": {
-                "displayModeBar": true,
+                "displayModeBar": false,
                 "responsive": true,
                 "scrollZoom": false
               },
@@ -793,15 +779,12 @@
           "cards": [
             {
               "type": "heading",
-              "heading": "Einzelwerte 001–096",
+              "heading": "Zellspannungsmatrix 001–096",
               "icon": "mdi:table"
             },
             {
-              "type": "markdown",
-              "title": "Zellspannungen in Volt",
-              "content": "{% set now_s = as_timestamp(now()) %}\n{% macro valid(id) -%}\n{%- set s = states(id) -%}\n{%- if is_state('binary_sensor.wican_device_ecu_status','on') and is_number(s) and states[id] is defined and states[id] is not none and 0 <= now_s - as_timestamp(states[id].last_reported,0) <= 120 -%}1{%- else -%}0{%- endif -%}\n{%- endmacro %}\n| Zelle | V | Zelle | V |\n|---:|---:|---:|---:|\n{% for i in range(1,49) -%}\n|{% for n in [i,i+48] %}{% set id='sensor.wican_device_hv_c_v_%03d'|format(n) %} {{ '%03d'|format(n) }} | {{ '%.3f'|format(states(id)|float) if valid(id)=='1' and 2 <= states(id)|float <= 5 else '—' }} |{% endfor %}\n{% endfor -%}",
-              "entity_id": [
-                "binary_sensor.wican_device_ecu_status",
+              "type": "custom:kangoo-cell-matrix-card",
+              "entities": [
                 "sensor.wican_device_hv_c_v_001",
                 "sensor.wican_device_hv_c_v_002",
                 "sensor.wican_device_hv_c_v_003",
@@ -899,6 +882,7 @@
                 "sensor.wican_device_hv_c_v_095",
                 "sensor.wican_device_hv_c_v_096"
               ],
+              "ecu_entity": "binary_sensor.wican_device_ecu_status",
               "grid_options": {
                 "columns": "full",
                 "rows": "auto"
