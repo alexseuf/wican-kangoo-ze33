@@ -9,6 +9,8 @@
 <div class="section-title">Manual update (local BIN)</div>
 <table class="form-table"><tr><td><input type="file" id="github_ota_file" accept=".bin" /></td><td><button type="button" class="system-button" id="github_ota_local" disabled>Upload &amp; Install</button></td></tr></table>
 <p>Disconnect from vehicle and select Silent / SLCAN before installing. Keep USB power connected. Updates are downloaded directly from GitHub over HTTPS.</p>
+<p><a href="/kangoo-profile.json" download>Kangoo Z.E. 33 corrected 10-value profile (JSON)</a> — optional import; existing profile is not overwritten. HV voltage and energy interpretation require vehicle verification.</p>
+<details><summary>OTA Diagnostics</summary><pre id="github_ota_diag" style="white-space:pre-wrap"></pre></details>
 <script>
 (function(){
     var $ = function(id){return document.getElementById('github_ota_'+id);};
@@ -73,6 +75,9 @@
         $('latest').textContent=s.latest || 'Not checked';
         $('phase').textContent=s.phase.replace(/_/g,' ') + (s.phase==='error' ? ': '+s.error : '');
         $('progress').value=s.progress || 0;
+        var d=s.ota_diagnostics || {};
+        var fields=[['HTTP status','http_status'],['Redirects (Location headers)','redirects'],['TLS error','tls_error'],['TLS verify flags','tls_verify_flags'],['TLS API result','tls_api_result'],['Heap before (bytes)','heap_before'],['Minimum sampled heap (bytes)','heap_min_sampled'],['Heap after (bytes)','heap_after'],['Minimum sampled largest block (bytes)','largest_block_min_sampled'],['Received bytes','received_bytes'],['Expected bytes','expected_bytes']];
+        $('diag').textContent=fields.map(function(f){return f[0]+': '+(d[f[1]]===undefined?'-':d[f[1]]);}).join('\n')+'\nLast OTA error: '+s.error;
         ready=s.initialized && s.passive && !s.busy;
         localControls();
         $('check').disabled=s.busy || !s.initialized;

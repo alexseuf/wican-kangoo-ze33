@@ -5,6 +5,8 @@
 #include <stdlib.h>
 #include <stdio.h>
 #include <string.h>
+#include <strings.h>
+#include "kangoo_v011_profile.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "esp_app_desc.h"
@@ -23,7 +25,7 @@
 #include "cJSON.h"
 #include "config_server.h"
 #define RELEASE_ROOT "https://github.com/alexseuf/wican-kangoo-ze33/releases/"
-#define MANIFEST_URL RELEASE_ROOT "latest/download/wican-lilygo-update.json"
+#define MANIFEST_URL "https://raw.githubusercontent.com/alexseuf/wican-kangoo-ze33/ota-manifest/latest.json"
 #define ASSET "wican-lilygo-ota.bin"
 #define OTA_LIMIT_US (300LL * 1000000)
 typedef struct {
@@ -31,7 +33,14 @@ typedef struct {
     char sha[65];
     uint32_t size;
 } release_t;
+typedef struct {
+    int http_status, redirects, tls_error, tls_flags, tls_api_result;
+    uint32_t heap_before, heap_min_sampled, heap_after, largest_block_min;
+    uint32_t received, expected;
+    bool active;
+} ota_diag_t;
 static portMUX_TYPE lock = portMUX_INITIALIZER_UNLOCKED;
+static ota_diag_t diag;
 static struct {
     release_t release;
     bool available, busy, server_ready, initialized;
@@ -61,8 +70,62 @@ static void set_phase(const char *phase, int progress, esp_err_t err, bool done)
     if (done) status.busy = false;
     portEXIT_CRITICAL(&lock);
 }
+static void diag_start(uint32_t expected) {
+    uint32_t heap = esp_get_free_heap_size();
+    uint32_t largest = heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
+    portENTER_CRITICAL(&lock);
+    diag = (ota_diag_t){.heap_before=heap, .heap_min_sampled=heap, .largest_block_min=largest,
+                       .expected=expected, .active=true};
+    portEXIT_CRITICAL(&lock);
+}
+static void diag_sample(void) {
+    uint32_t heap = esp_get_free_heap_size();
+    uint32_t largest = heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
+    portENTER_CRITICAL(&lock);
+    if (diag.active) {
+        if (heap < diag.heap_min_sampled) diag.heap_min_sampled = heap;
+        if (largest < diag.largest_block_min) diag.largest_block_min = largest;
+    }
+    portEXIT_CRITICAL(&lock);
+}
+static void diag_finish(void) {
+    diag_sample();
+    uint32_t heap = esp_get_free_heap_size();
+    portENTER_CRITICAL(&lock);
+    diag.heap_after = heap;
+    diag.active = false;
+    portEXIT_CRITICAL(&lock);
+}
+static void diag_bytes(uint32_t n) {
+    portENTER_CRITICAL(&lock); diag.received = n; portEXIT_CRITICAL(&lock);
+    diag_sample();
+}
+static void diag_http(esp_http_client_handle_t cl, bool tls, bool redirect) {
+    int code = esp_http_client_get_status_code(cl);
+    int err = 0, flags = 0;
+    esp_err_t result = ESP_OK;
+    if (tls) result = esp_http_client_get_and_clear_last_tls_error(cl, &err, &flags);
+    portENTER_CRITICAL(&lock);
+    if (code > 0) diag.http_status = code;
+    if (redirect) diag.redirects++;
+    if (tls && (err || flags || result != ESP_OK)) {
+        diag.tls_error = err; diag.tls_flags = flags; diag.tls_api_result = result;
+    }
+    portEXIT_CRITICAL(&lock);
+    diag_sample();
+}
+static esp_err_t ota_http_event(esp_http_client_event_t *e) {
+    bool tls = e->event_id == HTTP_EVENT_ERROR || e->event_id == HTTP_EVENT_DISCONNECTED;
+    bool redirect = e->event_id == HTTP_EVENT_ON_HEADER &&
+        e->header_key && !strcasecmp(e->header_key, "Location") &&
+        esp_http_client_get_status_code(e->client) >= 300 &&
+        esp_http_client_get_status_code(e->client) < 400;
+    diag_http(e->client, tls, redirect);
+    return ESP_OK;
+}
 typedef struct { char body[768]; size_t len; bool overflow; } manifest_buffer_t;
 static esp_err_t manifest_event(esp_http_client_event_t *e) {
+    ota_http_event(e);
     manifest_buffer_t *b = e->user_data;
     if (e->event_id == HTTP_EVENT_ON_DATA && esp_http_client_get_status_code(e->client) == 200) {
         if (e->data_len < 0 || (size_t)e->data_len >= sizeof(b->body) - b->len) {
@@ -71,6 +134,7 @@ static esp_err_t manifest_event(esp_http_client_event_t *e) {
         }
         memcpy(b->body + b->len, e->data, e->data_len);
         b->len += e->data_len; b->body[b->len] = 0;
+        diag_bytes(b->len);
     }
     return ESP_OK;
 }
@@ -86,6 +150,11 @@ static esp_err_t check_release(release_t *r) {
     if (!cl) return ESP_ERR_NO_MEM;
     esp_err_t err = esp_http_client_perform(cl);
     int http = esp_http_client_get_status_code(cl);
+    diag_http(cl, err != ESP_OK, false);
+    int64_t expected = esp_http_client_get_content_length(cl);
+    if (expected > 0 && expected <= UINT32_MAX) {
+        portENTER_CRITICAL(&lock); diag.expected = (uint32_t)expected; portEXIT_CRITICAL(&lock);
+    }
     esp_http_client_cleanup(cl);
     if (err != ESP_OK) return err;
     if (http == 404) return ESP_ERR_NOT_FOUND;
@@ -152,6 +221,7 @@ static esp_err_t install_release(const release_t *r) {
         .url = url, .crt_bundle_attach = esp_crt_bundle_attach,
         .transport_type = HTTP_TRANSPORT_OVER_SSL, .timeout_ms = 15000,
         .max_redirection_count = 5, .buffer_size = 4096,
+        .event_handler = ota_http_event,
     };
     esp_https_ota_config_t cfg = {.http_config = &http};
     esp_https_ota_handle_t ota = NULL;
@@ -171,6 +241,7 @@ static esp_err_t install_release(const release_t *r) {
         }
         err = esp_https_ota_perform(ota);
         int n = esp_https_ota_get_image_len_read(ota);
+        if (n >= 0) diag_bytes((uint32_t)n);
         int percent = n > 0 ? (int)((uint64_t)n * 100 / r->size) : 0;
         set_phase("downloading", percent > 99 ? 99 : percent, ESP_OK, false);
         vTaskDelay(1);
@@ -261,6 +332,7 @@ static esp_err_t install_local(httpd_req_t *req, release_t *r) {
         err = esp_ota_write(ota, buf, n);
         if (err != ESP_OK) goto done;
         pos += n;
+        diag_bytes(pos);
         int pct = (int)((uint64_t)pos * 100 / r->size);
         set_phase("uploading", pct > 99 ? 99 : pct, ESP_OK, false);
         vTaskDelay(1);
@@ -321,7 +393,9 @@ esp_err_t lilygo_ota_upload(httpd_req_t *req) {
     }
     release_t r = {0};
     memcpy(r.sha, sha, sizeof(r.sha));
+    diag_start(req->content_len);
     esp_err_t err = install_local(req, &r);
+    diag_finish();
     if (err != ESP_OK) {
         set_phase("error", 0, err, true);
         httpd_resp_set_status(req, "400 Bad Request");
@@ -341,14 +415,18 @@ static void ota_task(void *arg) {
     release_t r = {0};
     if (install) {
         portENTER_CRITICAL(&lock); r = status.release; portEXIT_CRITICAL(&lock);
+        diag_start(r.size);
         esp_err_t err = install_release(&r);
+        diag_finish();
         if (err == ESP_OK) {
             set_phase("rebooting", 100, ESP_OK, false);
             vTaskDelay(pdMS_TO_TICKS(1500));
             esp_restart();
         } else set_phase("error", 0, err, true);
     } else {
+        diag_start(0);
         esp_err_t err = check_release(&r);
+        diag_finish();
         bool avail = err == ESP_OK && newer(&r);
         portENTER_CRITICAL(&lock);
         status.release = r; status.available = avail;
@@ -360,7 +438,8 @@ static void ota_task(void *arg) {
 }
 static esp_err_t get_status(httpd_req_t *req) {
     __typeof__(status) s;
-    portENTER_CRITICAL(&lock); s = status; portEXIT_CRITICAL(&lock);
+    ota_diag_t d;
+    portENTER_CRITICAL(&lock); s = status; d = diag; portEXIT_CRITICAL(&lock);
     cJSON *j = cJSON_CreateObject();
     if (!j) return httpd_resp_send_500(req);
     cJSON_AddStringToObject(j, "current", esp_app_get_description()->version);
@@ -386,6 +465,21 @@ static esp_err_t get_status(httpd_req_t *req) {
     }
     if (boot) cJSON_AddStringToObject(j, "boot_slot", boot->label);
     cJSON_AddNumberToObject(j, "reset_reason", esp_reset_reason());
+    cJSON *dj = cJSON_AddObjectToObject(j, "ota_diagnostics");
+    if (dj) {
+        cJSON_AddNumberToObject(dj, "http_status", d.http_status);
+        cJSON_AddNumberToObject(dj, "redirects", d.redirects);
+        cJSON_AddNumberToObject(dj, "tls_error", d.tls_error);
+        cJSON_AddNumberToObject(dj, "tls_verify_flags", d.tls_flags);
+        cJSON_AddNumberToObject(dj, "tls_api_result", d.tls_api_result);
+        cJSON_AddNumberToObject(dj, "heap_before", d.heap_before);
+        cJSON_AddNumberToObject(dj, "heap_min_sampled", d.heap_min_sampled);
+        cJSON_AddNumberToObject(dj, "heap_after", d.heap_after);
+        cJSON_AddNumberToObject(dj, "largest_block_min_sampled", d.largest_block_min);
+        cJSON_AddNumberToObject(dj, "received_bytes", d.received);
+        cJSON_AddNumberToObject(dj, "expected_bytes", d.expected);
+        cJSON_AddBoolToObject(dj, "active", d.active);
+    }
     char *body = cJSON_PrintUnformatted(j); cJSON_Delete(j);
     if (!body) return httpd_resp_send_500(req);
     httpd_resp_set_type(req, "application/json");
@@ -422,11 +516,18 @@ static esp_err_t post_action(httpd_req_t *req) {
     }
     return get_status(req);
 }
+static esp_err_t get_kangoo_profile(httpd_req_t *req) {
+    httpd_resp_set_type(req, "application/json");
+    httpd_resp_set_hdr(req, "Content-Disposition", "attachment; filename=kangoo-ze33-v011-car-data.json");
+    return httpd_resp_sendstr(req, kangoo_v011_profile);
+}
 void lilygo_ota_register(httpd_handle_t server) {
     const httpd_uri_t get = {.uri = "/firmware", .method = HTTP_GET, .handler = get_status};
     const httpd_uri_t post = {.uri = "/firmware", .method = HTTP_POST, .handler = post_action};
+    const httpd_uri_t profile = {.uri = "/kangoo-profile.json", .method = HTTP_GET, .handler = get_kangoo_profile};
     bool ok = httpd_register_uri_handler(server, &get) == ESP_OK &&
-              httpd_register_uri_handler(server, &post) == ESP_OK;
+              httpd_register_uri_handler(server, &post) == ESP_OK &&
+              httpd_register_uri_handler(server, &profile) == ESP_OK;
     portENTER_CRITICAL(&lock); status.server_ready = ok; portEXIT_CRITICAL(&lock);
 }
 static void confirm_boot(void *arg) {

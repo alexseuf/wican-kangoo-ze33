@@ -2,6 +2,7 @@
 """Wire the native Espressif HTTPS OTA component into the LILYGO target."""
 from pathlib import Path
 import re
+import json
 import shutil
 import sys
 root = Path(sys.argv[1])
@@ -13,6 +14,10 @@ def edit(path, old, new, count=1):
         raise SystemExit(f"Unexpected OTA anchor: {path} {old[:80]!r}: {s.count(old)}")
     p.write_text(s.replace(old, new))
 shutil.copyfile(overlay / "lilygo_online_ota.c", root / "main/lilygo_online_ota.c")
+profile = json.loads((overlay.parents[1] / "vehicle_profiles/kangoo-ze33-v011-car-data.json").read_text(encoding="utf-8"))
+# JSON is ASCII-escaped before converting to a C literal, including the degree sign.
+payload = json.dumps(profile, ensure_ascii=True, separators=(",", ":"))
+(root / "main/kangoo_v011_profile.h").write_text("static const char kangoo_v011_profile[] = " + json.dumps(payload) + ";\n")
 edit("main/CMakeLists.txt", '"lilygo_webhook.c" "lilygo_soc.c"',
      '"lilygo_webhook.c" "lilygo_soc.c" "lilygo_online_ota.c"')
 edit("main/CMakeLists.txt", "PRIV_REQUIRES esp_http_client mbedtls esp_netif esp_wifi",

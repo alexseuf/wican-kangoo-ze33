@@ -42,3 +42,5 @@
   - [x] Confirm public manifest fetch on PC and capture v0.09 /firmware after failure (see docs/online-ota.md).
   - [ ] Identify actual HTTP/TLS failure before selecting fix; do not infer heap exhaustion from low-water mark.
 - [ ] Correct the passive boot-health dependency on MQTT in a future tested increment, preserving native CAN behavior. Diagnose the GitHub version-check ESP_FAIL separately.
+
+- [ ] AP24: v0.11 verify redirect-free manifest publication, native online/local OTA diagnostics and corrected optional ten-value profile; verify HV_V and HV_AV on approved stationary test and update live HA metadata after profile import. No automatic changes to stored profile.
