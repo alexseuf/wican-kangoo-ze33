@@ -23,7 +23,8 @@ class Entry:
     def async_on_unload(self, cb):
         self.cleanups.append(cb)
     def unload(self):
-        for cb in self.cleanups:
+        callbacks, self.cleanups = self.cleanups, []
+        for cb in callbacks:
             cb()
 def subscribe(hass, domain, cb):
     listeners.append(cb)
