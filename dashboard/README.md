@@ -1,3 +1,7 @@
-# Dashboard (planned)
+# Kangoo Z.E. 33 dashboard
 
-Overview: SoC, charging state, pack voltage/current and DC/AC power. History: SoC and power on separate axes. Battery diagnosis: 96 cells, min/max/delta and module temperatures. Diagnostics: link availability, last valid data age, invalid responses and firmware version. Use unavailable rather than synthetic zero. No live dashboard deployed.
+Initial responsive six-view dashboard deployed in Home Assistant on 2026-12-12 and configuration readback verified. [Storage dashboard configuration](kangoo-ze33.json) is a reusable export; existing evcc entity IDs are examples from the deployed config and may need adaptation on other installations. No live measurements, credentials, private URLs or vehicle identifiers are included.
+
+Views: Aktuell, Batterie, Historie, Ladevorgänge, Diagnose, Einstellungen. Currently binds existing evcc capacity, charge limits and cumulative charging statistics. Unavailable WiCAN telemetry is explicitly marked as pending, not simulated. No write controls or firmware update controls are included.
+
+Next: bind validated MeatPi/WiCAN entities by their actual registry IDs. SoC, charging state, pack voltage/current and DC/AC power; history with separate axes where supported; cell voltages, min/max/delta and module temperatures only after vehicle validation; link availability, last valid data age, invalid responses and firmware version. Use unavailable rather than synthetic zero. Do not treat cached values as live.

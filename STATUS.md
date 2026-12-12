@@ -49,3 +49,8 @@ Passive diagnostic build succeeded before RGB change; no full WiCAN port or MQTT
 - AP08 offline review: the checked-in official profile matches the pinned upstream source and merged entry, including all ten UDS read commands and formulas. No matching positive response signature was found in the passive vehicle capture. The profile lacks a specific ECU address, and upstream AutoPID lacks sufficient response identity and data length checks for this use. The profile remains unloaded, and no active requests were sent.
 
 - Added and ran offline SoC decoder tests with synthetic positive, wrong ECU, wrong DID, negative, truncated, multi-frame and out-of-range responses. The EVC address pair remains a candidate for this vehicle until a controlled validation. No transport or active polling was enabled.
+
+## Home Assistant — 2026-12-12
+
+- Created and read back the initial Kangoo Z.E. 33 dashboard with six views, using available evcc entities and explicit pending placeholders for missing WiCAN measurements. Export stored in dashboard/kangoo-ze33.json. Visual rendering not independently tested.
+- Checked canonical MeatPi integration repository (meatpiHQ/ha-wican), local push via HTTP webhook with AutoPID. Marketplace custom repository registration blocked by its mandatory first-run warning (operator acceptance pending). No integration installed and no HA restart performed. AutoPID and live decoded vehicle data remain unverified. No vehicle requests or firmware changes made by this dashboard task.
