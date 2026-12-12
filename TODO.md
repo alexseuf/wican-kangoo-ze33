@@ -16,5 +16,7 @@
 
 ## Current WiCAN-LILYGO investigation
 
-- [ ] With OBD and vehicle CAN disconnected, capture COM3 boot output and identify the selected image, reset reason, heap evidence and any panic or watchdog. Decode any application backtrace with the matching CI ELF.
-- [ ] Read the live partition table and OTA boot metadata. Determine why v0.07 is running before deciding whether v0.08 needs USB installation. Preserve configuration and the filesystem. Check HTTP, uptime and CAN diagnostics on the disconnected adapter.
+- [x] Capture the isolated COM3 boots before and after USB recovery. Verify the reset reason, running image and partition, and available heap evidence. No backtrace was captured.
+- [x] Identify the incomplete v0.08 OTA image, recover v0.08 via USB in ota_1, preserve ota_0 and data sectors, and sample HTTP, uptime and CAN diagnostics offline.
+- [ ] Investigate intermittent HTTP connection resets and isolate Wi-Fi, AP and transfer failures with the adapter disconnected. Determine the interruption mechanism before commissioning a new build.
+- [ ] Review the isolated CAN error counters and normal-mode retry behavior before any separately approved stationary read-only vehicle test.
