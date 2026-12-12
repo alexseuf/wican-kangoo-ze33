@@ -1,5 +1,5 @@
 diff --git a/CMakeLists.txt b/CMakeLists.txt
-index d7f0657..d76d23c 100644
+index d7f0657..4f3fc59 100644
 --- a/CMakeLists.txt
 +++ b/CMakeLists.txt
 @@ -8,6 +8,8 @@ set(WICAN_V210 1)
@@ -30,7 +30,7 @@ index d7f0657..d76d23c 100644
 +        message(FATAL_ERROR "LILYGO requires IDF_TARGET=esp32")
 +    endif()
 +    set(HW_PREF "lilygo")
-+    set(HW_VER "LILYGO-T-CAN485")
++    set(HW_VER "LILYGO")
 +elseif (HARDWARE_VER EQUAL ${WICAN_PRO})
      set(HW_PREF "${WICAN_PRO_PREF}")
      set(HW_VER "${WICAN_PRO_STR}")
