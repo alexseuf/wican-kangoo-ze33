@@ -1,0 +1,46 @@
+<table class="form-table">
+    <tr><td>Current firmware</td><td id="github_ota_current">-</td></tr>
+    <tr><td>Latest GitHub release</td><td id="github_ota_latest">Not checked</td></tr>
+    <tr><td>Update status</td><td id="github_ota_phase">Ready</td></tr>
+    <tr><td>Progress</td><td><progress id="github_ota_progress" max="100" value="0" style="width:100%"></progress></td></tr>
+    <tr><td><button type="button" class="system-button" id="github_ota_check" onclick="githubOtaAction('check')">Check for updates</button></td>
+        <td><button type="button" class="system-button" id="github_ota_install" disabled>Install update</button></td></tr>
+</table>
+<p>Disconnect from vehicle and select Silent / SLCAN before installing. Keep USB power connected. Updates are downloaded directly from GitHub over HTTPS.</p>
+<script>
+(function(){
+    var $ = function(id){return document.getElementById('github_ota_'+id);};
+    var timer, started = false, previous = '';
+    function render(s){
+        $('current').textContent=s.current || '-';
+        $('latest').textContent=s.latest || 'Not checked';
+        $('phase').textContent=s.phase.replace(/_/g,' ') + (s.phase==='error' ? ': '+s.error : '');
+        $('progress').value=s.progress || 0;
+        $('check').disabled=s.busy;
+        $('install').disabled=s.busy || !s.available || !s.passive;
+        $('install').onclick=function(){
+            if(confirm('Install '+s.latest+' from GitHub? Confirm OBD is disconnected, CAN is Silent / SLCAN and USB power remains connected.')){
+                started=true; previous=s.current;
+                githubOtaAction('install='+s.latest);
+            }
+        };
+        if(started && previous && s.current!==previous){
+            started=false; $('phase').textContent='Update booted: '+s.current;
+        }
+        clearTimeout(timer);
+        timer=setTimeout(read,s.busy || started ? 1200 : 8000);
+    }
+    function failed(e){
+        $('phase').textContent='Connection interrupted; checking again: '+e.message;
+        $('check').disabled=true; $('install').disabled=true;
+        clearTimeout(timer); timer=setTimeout(read,2500);
+    }
+    function read(){fetch('/firmware',{cache:'no-store'}).then(function(r){if(!r.ok)throw Error('HTTP '+r.status);return r.json();}).then(render).catch(failed);}
+    window.githubOtaAction=function(action){
+        clearTimeout(timer); $('check').disabled=true; $('install').disabled=true;
+        fetch('/firmware?'+action,{method:'POST',headers:{'X-WiCAN-OTA':'1'}})
+          .then(function(r){if(!r.ok)throw Error('HTTP '+r.status);return r.json();}).then(render).catch(failed);
+    };
+    read();
+})();
+</script>

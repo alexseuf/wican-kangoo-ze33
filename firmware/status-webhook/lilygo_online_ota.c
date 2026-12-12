@@ -1,0 +1,312 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// LILYGO integration of Espressif native HTTPS OTA. No custom flash writer.
+#include <stdbool.h>
+#include <stdint.h>
+#include <stdlib.h>
+#include <stdio.h>
+#include <string.h>
+#include "freertos/FreeRTOS.h"
+#include "freertos/task.h"
+#include "esp_app_desc.h"
+#include "esp_crt_bundle.h"
+#include "esp_http_client.h"
+#include "esp_http_server.h"
+#include "esp_https_ota.h"
+#include "esp_ota_ops.h"
+#include "esp_partition.h"
+#include "esp_system.h"
+#include "esp_timer.h"
+#include "esp_heap_caps.h"
+#include "driver/twai.h"
+#include "mbedtls/sha256.h"
+#include "cJSON.h"
+#include "config_server.h"
+#define RELEASE_ROOT "https://github.com/alexseuf/wican-kangoo-ze33/releases/"
+#define MANIFEST_URL RELEASE_ROOT "latest/download/wican-lilygo-update.json"
+#define ASSET "wican-lilygo-ota.bin"
+#define OTA_LIMIT_US (300LL * 1000000)
+typedef struct {
+    char version[24];
+    char sha[65];
+    uint32_t size;
+} release_t;
+static portMUX_TYPE lock = portMUX_INITIALIZER_UNLOCKED;
+static struct {
+    release_t release;
+    bool available, busy, server_ready, initialized;
+    const char *phase;
+    int progress;
+    esp_err_t error;
+} status = {.phase = "idle"};
+static bool passive(void) {
+    return config_server_get_can_mode() == CAN_SILENT &&
+           config_server_protocol() == SLCAN;
+}
+static bool version_number(const char *v, uint32_t *out) {
+    unsigned major, minor;
+    int consumed = 0;
+    char canonical[24];
+    if (!v || strlen(v) >= sizeof(canonical) ||
+        sscanf(v, "v%u.%u%n", &major, &minor, &consumed) != 2 ||
+        v[consumed] != 0 || major > 9999 || minor > 99) return false;
+    snprintf(canonical, sizeof(canonical), "v%u.%02u", major, minor);
+    if (strcmp(canonical, v)) return false;
+    *out = major * 100 + minor;
+    return true;
+}
+static void set_phase(const char *phase, int progress, esp_err_t err, bool done) {
+    portENTER_CRITICAL(&lock);
+    status.phase = phase; status.progress = progress; status.error = err;
+    if (done) status.busy = false;
+    portEXIT_CRITICAL(&lock);
+}
+typedef struct { char body[768]; size_t len; bool overflow; } manifest_buffer_t;
+static esp_err_t manifest_event(esp_http_client_event_t *e) {
+    manifest_buffer_t *b = e->user_data;
+    if (e->event_id == HTTP_EVENT_ON_DATA && esp_http_client_get_status_code(e->client) == 200) {
+        if (e->data_len < 0 || (size_t)e->data_len >= sizeof(b->body) - b->len) {
+            b->overflow = true;
+            return ESP_FAIL;
+        }
+        memcpy(b->body + b->len, e->data, e->data_len);
+        b->len += e->data_len; b->body[b->len] = 0;
+    }
+    return ESP_OK;
+}
+static esp_err_t check_release(release_t *r) {
+    manifest_buffer_t b = {0};
+    esp_http_client_config_t cfg = {
+        .url = MANIFEST_URL, .crt_bundle_attach = esp_crt_bundle_attach,
+        .transport_type = HTTP_TRANSPORT_OVER_SSL, .timeout_ms = 15000,
+        .max_redirection_count = 5, .event_handler = manifest_event, .user_data = &b,
+        .buffer_size = 2048,
+    };
+    esp_http_client_handle_t cl = esp_http_client_init(&cfg);
+    if (!cl) return ESP_ERR_NO_MEM;
+    esp_err_t err = esp_http_client_perform(cl);
+    int http = esp_http_client_get_status_code(cl);
+    esp_http_client_cleanup(cl);
+    if (err != ESP_OK) return err;
+    if (http == 404) return ESP_ERR_NOT_FOUND;
+    if (http != 200 || b.overflow || !b.len) return ESP_ERR_INVALID_RESPONSE;
+    cJSON *j = cJSON_ParseWithLengthOpts(b.body, b.len + 1, NULL, true);
+    if (!j) return ESP_ERR_INVALID_RESPONSE;
+    cJSON *ver = cJSON_GetObjectItemCaseSensitive(j, "version");
+    cJSON *sha = cJSON_GetObjectItemCaseSensitive(j, "sha256");
+    cJSON *size = cJSON_GetObjectItemCaseSensitive(j, "size");
+    cJSON *target = cJSON_GetObjectItemCaseSensitive(j, "target");
+    uint32_t number;
+    const esp_partition_t *p = esp_ota_get_next_update_partition(NULL);
+    err = ESP_ERR_INVALID_RESPONSE;
+    if (p && cJSON_IsString(ver) && version_number(ver->valuestring, &number) &&
+        cJSON_IsString(target) && !strcmp(target->valuestring, "wican-lilygo-esp32") &&
+        cJSON_IsString(sha) && strlen(sha->valuestring) == 64 &&
+        strspn(sha->valuestring, "0123456789abcdef") == 64 &&
+        cJSON_IsNumber(size) && size->valuedouble >= 1024 &&
+        size->valuedouble <= p->size &&
+        size->valuedouble == (uint32_t)size->valuedouble) {
+        snprintf(r->version, sizeof(r->version), "%s", ver->valuestring);
+        memcpy(r->sha, sha->valuestring, 65);
+        r->size = (uint32_t)size->valuedouble;
+        err = ESP_OK;
+    }
+    cJSON_Delete(j);
+    return err;
+}
+static bool newer(const release_t *r) {
+    uint32_t running, candidate;
+    return version_number(esp_app_get_description()->version, &running) &&
+           version_number(r->version, &candidate) && candidate > running;
+}
+static esp_err_t verify_flash(const esp_partition_t *p, const release_t *r) {
+    unsigned char *buf = malloc(2048), digest[32];
+    if (!buf) return ESP_ERR_NO_MEM;
+    mbedtls_sha256_context ctx;
+    mbedtls_sha256_init(&ctx);
+    esp_err_t err = ESP_FAIL;
+    if (mbedtls_sha256_starts(&ctx, 0) != 0) goto done;
+    for (size_t pos = 0; pos < r->size;) {
+        size_t n = r->size - pos;
+        if (n > 2048) n = 2048;
+        if (esp_partition_read(p, pos, buf, n) != ESP_OK ||
+            mbedtls_sha256_update(&ctx, buf, n) != 0) goto done;
+        pos += n;
+        if (!(pos % 32768)) vTaskDelay(1);
+    }
+    if (mbedtls_sha256_finish(&ctx, digest) != 0) goto done;
+    char hex[65];
+    for (int i = 0; i < 32; ++i) snprintf(hex + i * 2, 3, "%02x", digest[i]);
+    err = strcmp(hex, r->sha) ? ESP_ERR_INVALID_CRC : ESP_OK;
+done:
+    mbedtls_sha256_free(&ctx); free(buf);
+    return err;
+}
+static esp_err_t install_release(const release_t *r) {
+    if (!passive() || !newer(r)) return ESP_ERR_INVALID_STATE;
+    const esp_partition_t *p = esp_ota_get_next_update_partition(NULL);
+    if (!p || r->size > p->size) return ESP_ERR_INVALID_SIZE;
+    char url[192];
+    snprintf(url, sizeof(url), RELEASE_ROOT "download/lilygo-%s/" ASSET, r->version);
+    esp_http_client_config_t http = {
+        .url = url, .crt_bundle_attach = esp_crt_bundle_attach,
+        .transport_type = HTTP_TRANSPORT_OVER_SSL, .timeout_ms = 15000,
+        .max_redirection_count = 5, .buffer_size = 4096,
+    };
+    esp_https_ota_config_t cfg = {.http_config = &http};
+    esp_https_ota_handle_t ota = NULL;
+    int64_t deadline = esp_timer_get_time() + OTA_LIMIT_US;
+    esp_err_t err = esp_https_ota_begin(&cfg, &ota);
+    if (err != ESP_OK) return err;
+    esp_app_desc_t desc = {0};
+    err = esp_https_ota_get_img_desc(ota, &desc);
+    if (err != ESP_OK) goto abort;
+    if (strncmp(desc.project_name, "wican-fw_lilygo_", 16) ||
+        strncmp(desc.version, r->version, sizeof(desc.version))) {
+        err = ESP_ERR_INVALID_VERSION; goto abort;
+    }
+    do {
+        if (!passive() || esp_timer_get_time() > deadline) {
+            err = ESP_ERR_INVALID_STATE; goto abort;
+        }
+        err = esp_https_ota_perform(ota);
+        int n = esp_https_ota_get_image_len_read(ota);
+        int percent = n > 0 ? (int)((uint64_t)n * 100 / r->size) : 0;
+        set_phase("downloading", percent > 99 ? 99 : percent, ESP_OK, false);
+        vTaskDelay(1);
+    } while (err == ESP_ERR_HTTPS_OTA_IN_PROGRESS);
+    if (err != ESP_OK) goto abort;
+    if (!esp_https_ota_is_complete_data_received(ota) ||
+        esp_https_ota_get_image_len_read(ota) != (int)r->size) {
+        err = ESP_ERR_INVALID_SIZE; goto abort;
+    }
+    set_phase("verifying", 99, ESP_OK, false);
+    err = verify_flash(p, r);
+    if (err != ESP_OK) goto abort;
+    if (!passive()) { err = ESP_ERR_INVALID_STATE; goto abort; }
+    // Espressif validates the image and changes boot selection only here.
+    return esp_https_ota_finish(ota);
+abort:
+    esp_https_ota_abort(ota);
+    return err;
+}
+static void ota_task(void *arg) {
+    bool install = arg != NULL;
+    release_t r = {0};
+    if (install) {
+        portENTER_CRITICAL(&lock); r = status.release; portEXIT_CRITICAL(&lock);
+        esp_err_t err = install_release(&r);
+        if (err == ESP_OK) {
+            set_phase("rebooting", 100, ESP_OK, false);
+            vTaskDelay(pdMS_TO_TICKS(1500));
+            esp_restart();
+        } else set_phase("error", 0, err, true);
+    } else {
+        esp_err_t err = check_release(&r);
+        bool avail = err == ESP_OK && newer(&r);
+        portENTER_CRITICAL(&lock);
+        status.release = r; status.available = avail;
+        portEXIT_CRITICAL(&lock);
+        set_phase(err == ESP_OK ? (avail ? "update_available" : "up_to_date") :
+                  err == ESP_ERR_NOT_FOUND ? "no_release" : "error", 0, err, true);
+    }
+    vTaskDelete(NULL);
+}
+static esp_err_t get_status(httpd_req_t *req) {
+    __typeof__(status) s;
+    portENTER_CRITICAL(&lock); s = status; portEXIT_CRITICAL(&lock);
+    cJSON *j = cJSON_CreateObject();
+    if (!j) return httpd_resp_send_500(req);
+    cJSON_AddStringToObject(j, "current", esp_app_get_description()->version);
+    cJSON_AddStringToObject(j, "latest", s.release.version);
+    cJSON_AddStringToObject(j, "phase", s.phase);
+    cJSON_AddNumberToObject(j, "progress", s.progress);
+    cJSON_AddBoolToObject(j, "busy", s.busy);
+    cJSON_AddBoolToObject(j, "available", s.available);
+    cJSON_AddBoolToObject(j, "passive", passive());
+    cJSON_AddStringToObject(j, "error", esp_err_to_name(s.error));
+    cJSON_AddNumberToObject(j, "free_heap", esp_get_free_heap_size());
+    cJSON_AddNumberToObject(j, "min_heap", esp_get_minimum_free_heap_size());
+    cJSON_AddNumberToObject(j, "largest_internal_block",
+        heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT));
+    const esp_partition_t *running = esp_ota_get_running_partition();
+    const esp_partition_t *boot = esp_ota_get_boot_partition();
+    esp_ota_img_states_t state;
+    if (running) {
+        cJSON_AddStringToObject(j, "running_slot", running->label);
+        if (esp_ota_get_state_partition(running, &state) == ESP_OK)
+            cJSON_AddNumberToObject(j, "running_state", state);
+    }
+    if (boot) cJSON_AddStringToObject(j, "boot_slot", boot->label);
+    cJSON_AddNumberToObject(j, "reset_reason", esp_reset_reason());
+    char *body = cJSON_PrintUnformatted(j); cJSON_Delete(j);
+    if (!body) return httpd_resp_send_500(req);
+    httpd_resp_set_type(req, "application/json");
+    httpd_resp_set_hdr(req, "Cache-Control", "no-store");
+    esp_err_t err = httpd_resp_sendstr(req, body); free(body);
+    return err;
+}
+static esp_err_t post_action(httpd_req_t *req) {
+    char header[8], query[48];
+    if (req->content_len != 0 ||
+        httpd_req_get_hdr_value_str(req, "X-WiCAN-OTA", header, sizeof(header)) != ESP_OK ||
+        strcmp(header, "1") ||
+        httpd_req_get_url_query_str(req, query, sizeof(query)) != ESP_OK)
+        return httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "Invalid OTA action");
+    bool install = !strncmp(query, "install=", 8);
+    if ((!install && strcmp(query, "check")) || (install && !passive()))
+        return httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "Use Silent / SLCAN and disconnect vehicle");
+    portENTER_CRITICAL(&lock);
+    bool allowed = status.initialized && !status.busy && (!install ||
+        (status.available && !strcmp(query + 8, status.release.version)));
+    if (allowed) {
+        status.busy = true; status.phase = install ? "starting" : "checking";
+        status.progress = 0; status.error = ESP_OK;
+        if (!install) status.available = false;
+    }
+    portEXIT_CRITICAL(&lock);
+    if (!allowed) {
+        httpd_resp_set_status(req, "409 Conflict");
+        return httpd_resp_sendstr(req, "OTA busy, not ready or version not checked");
+    }
+    if (xTaskCreate(ota_task, "github_ota", 10240, install ? (void *)1 : NULL, 3, NULL) != pdPASS) {
+        set_phase("error", 0, ESP_ERR_NO_MEM, true);
+        return httpd_resp_send_500(req);
+    }
+    return get_status(req);
+}
+void lilygo_ota_register(httpd_handle_t server) {
+    const httpd_uri_t get = {.uri = "/firmware", .method = HTTP_GET, .handler = get_status};
+    const httpd_uri_t post = {.uri = "/firmware", .method = HTTP_POST, .handler = post_action};
+    bool ok = httpd_register_uri_handler(server, &get) == ESP_OK &&
+              httpd_register_uri_handler(server, &post) == ESP_OK;
+    portENTER_CRITICAL(&lock); status.server_ready = ok; portEXIT_CRITICAL(&lock);
+}
+static void confirm_boot(void *arg) {
+    (void)arg;
+    // Do not validate simply because app_main was entered. No ECU response required.
+    vTaskDelay(pdMS_TO_TICKS(20000));
+    const esp_partition_t *p = esp_ota_get_running_partition();
+    esp_ota_img_states_t state;
+    bool pending = p && esp_ota_get_state_partition(p, &state) == ESP_OK &&
+                   state == ESP_OTA_IMG_PENDING_VERIFY;
+    bool healthy = false;
+    for (int i = 0; i < 40; ++i) {
+        twai_status_info_t can = {0};
+        portENTER_CRITICAL(&lock); bool ready = status.server_ready; portEXIT_CRITICAL(&lock);
+        if (ready && twai_get_status_info(&can) == ESP_OK && can.state == TWAI_STATE_RUNNING) {
+            healthy = true; break;
+        }
+        vTaskDelay(pdMS_TO_TICKS(1000));
+    }
+    if (pending && healthy && esp_ota_mark_app_valid_cancel_rollback() != ESP_OK)
+        healthy = false;
+    if (pending && !healthy && esp_ota_check_rollback_is_possible())
+        esp_ota_mark_app_invalid_rollback_and_reboot();
+    portENTER_CRITICAL(&lock); status.initialized = healthy; portEXIT_CRITICAL(&lock);
+    if (!healthy) set_phase("boot_health_failed", 0, ESP_ERR_INVALID_STATE, true);
+    vTaskDelete(NULL);
+}
+void lilygo_ota_init(void) {
+    if (xTaskCreate(confirm_boot, "ota_boot_check", 4096, NULL, 3, NULL) != pdPASS)
+        set_phase("boot_health_failed", 0, ESP_ERR_NO_MEM, true);
+}

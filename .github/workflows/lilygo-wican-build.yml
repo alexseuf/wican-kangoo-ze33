@@ -20,13 +20,22 @@ jobs:
         run: |
           cc -std=c11 -Wall -Wextra -Werror firmware/status-webhook/test_status.c -o /tmp/test-status
           /tmp/test-status
+      - name: Restore compiler cache
+        uses: actions/cache@v4
+        with:
+          path: .ccache
+          key: ccache-esp32-idf552-${{ github.sha }}
+          restore-keys: ccache-esp32-idf552-
       - name: Apply board patch and build
         shell: bash
         run: |
           set -euo pipefail
           . /opt/esp/idf/export.sh
           root="$PWD"
-          upstream="$(mktemp -d)"
+          export CCACHE_DIR="$root/.ccache" CCACHE_BASEDIR="$root" CCACHE_MAXSIZE=250M
+          ccache -z
+          upstream="$root/.upstream-wican"
+          mkdir -p "$upstream"
           git -C "$upstream" init
           git -C "$upstream" fetch --depth 1 https://github.com/meatpiHQ/wican-fw.git b44b3998f4ebf7c4b4eeb8ad12df75738de67c10
           git -C "$upstream" checkout --detach FETCH_HEAD
@@ -43,6 +52,7 @@ jobs:
           idf.py -B "$root/build-lilygo" size-files > "$root/build-lilygo/size-files.txt"
           cat "$root/build-lilygo/lilygo-size-report.txt"
           cat "$root/build-lilygo/size-components.txt"
+          ccache -s
       - name: Package exact flash manifest outputs
         shell: bash
         run: |
@@ -67,14 +77,38 @@ jobs:
               for path in sorted(output.rglob('*')) if path.is_file()
           ))
           PY
+      - name: Prepare exact GitHub release assets
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import hashlib, json, pathlib, re, shutil
+          root = pathlib.Path('build-lilygo')
+          out = root / 'release-assets'
+          out.mkdir()
+          flash = json.loads((root / 'flasher_args.json').read_text())
+          app = next(v for k,v in flash['flash_files'].items() if int(k,0) == 0x10000)
+          src = root / app
+          version = re.search(r'set\(PROJECT_VER "(v[0-9]+\.[0-9]{2})"\)', pathlib.Path('firmware/status-webhook/apply.py').read_text()).group(1)
+          target = out / 'wican-lilygo-ota.bin'
+          shutil.copyfile(src, target)
+          data = target.read_bytes()
+          meta = {'version': version, 'target': 'wican-lilygo-esp32', 'size': len(data), 'sha256': hashlib.sha256(data).hexdigest()}
+          (out / 'wican-lilygo-update.json').write_text(json.dumps(meta, separators=(',',':')) + '\n')
+          print(meta)
+          PY
       - uses: actions/upload-artifact@v4
         with:
-          name: wican-lilygo-v008-rx-queue
+          name: wican-lilygo-ota-release
+          path: build-lilygo/release-assets/
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wican-lilygo-v009-online-ota
           path: build-lilygo/flash-package/
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:
-          name: wican-lilygo-v008-debug-symbols
+          name: wican-lilygo-v009-debug-symbols
           path: |
             build-lilygo/*.elf
             build-lilygo/*.map
