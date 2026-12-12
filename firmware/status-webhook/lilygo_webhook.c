@@ -12,6 +12,8 @@
 #include "config_server.h"
 #include "ha_webhooks.h"
 #include "wifi_network.h"
+#include "kangoo_soc.h"
+kangoo_soc_t lilygo_soc_snapshot(void);
 #include <stdlib.h>
 #include <stdio.h>
 #include <string.h>
@@ -49,7 +51,10 @@ static char *make_body(void)
     };
     for (size_t i = 0; i < sizeof(keys) / sizeof(keys[0]); ++i) {
         const cJSON *item = cJSON_GetObjectItemCaseSensitive(all, keys[i]);
-        if (item) {
+        if (item && strcmp(keys[i], "batt_voltage")==0 && !cJSON_IsNumber(item)) {
+            // The LILYGO has no validated onboard voltage ADC. Do not send N/A to a numeric HA sensor.
+            cJSON_AddNullToObject(status, "batt_voltage");
+        } else if (item) {
             cJSON *copy = cJSON_Duplicate(item, true);
             if (copy && !cJSON_AddItemToObject(status, keys[i], copy))
                 cJSON_Delete(copy);
@@ -85,6 +90,19 @@ static char *make_body(void)
     cJSON_AddStringToObject(rssi_config, "unit", "dBm");
     cJSON_AddStringToObject(rssi_config, "class", "signal_strength");
     cJSON_AddItemToObject(metadata, "wifi_rssi", rssi_config);
+    kangoo_soc_t observed=lilygo_soc_snapshot();
+    if (observed.seen) {
+        if (kangoo_soc_fresh(&observed,esp_timer_get_time()))
+            cJSON_AddNumberToObject(metrics,"SOC",(double)observed.hundredths/100);
+        else
+            cJSON_AddNullToObject(metrics,"SOC");
+        cJSON *soc_config=cJSON_CreateObject();
+        if (soc_config) {
+            cJSON_AddStringToObject(soc_config,"unit","%");
+            cJSON_AddStringToObject(soc_config,"class","battery");
+            cJSON_AddItemToObject(metadata,"SOC",soc_config);
+        }
+    }
     cJSON_AddItemToObject(root, "config", metadata);
     cJSON_AddItemToObject(root, "autopid_data", metrics);
     char *body = cJSON_PrintUnformatted(root);
@@ -171,7 +189,7 @@ static void status_webhook_task(void *arg)
                         snprintf(current.last_error, sizeof(current.last_error),
                                  "%s; HTTP %d", esp_err_to_name(err), code);
                     }
-                    (void)ha_webhooks_update_cache(&current);
+                    (void)ha_webhooks_update_runtime_if_current(&current);
                 }
             }
         }
