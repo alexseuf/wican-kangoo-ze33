@@ -25,6 +25,7 @@
 #include "mbedtls/sha256.h"
 #include "cJSON.h"
 #include "config_server.h"
+#include "lilygo_heap_diag.h"
 #define RELEASE_ROOT "https://github.com/alexseuf/wican-kangoo-ze33/releases/"
 #define MANIFEST_URL "https://raw.githubusercontent.com/alexseuf/wican-kangoo-ze33/ota-manifest/latest.json"
 #define ASSET "wican-lilygo-ota.bin"
@@ -72,6 +73,7 @@ static void set_phase(const char *phase, int progress, esp_err_t err, bool done)
     portEXIT_CRITICAL(&lock);
 }
 static void diag_start(uint32_t expected) {
+    lilygo_heap_sample(LILYGO_HEAP_OTA_BEGIN);
     uint32_t heap = esp_get_free_heap_size();
     uint32_t largest = heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
     portENTER_CRITICAL(&lock);
@@ -80,6 +82,7 @@ static void diag_start(uint32_t expected) {
     portEXIT_CRITICAL(&lock);
 }
 static void diag_sample(void) {
+    lilygo_heap_sample(LILYGO_HEAP_OTA_EVENT);
     uint32_t heap = esp_get_free_heap_size();
     uint32_t largest = heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
     portENTER_CRITICAL(&lock);
@@ -91,6 +94,7 @@ static void diag_sample(void) {
 }
 static void diag_finish(void) {
     diag_sample();
+    lilygo_heap_sample(LILYGO_HEAP_OTA_END);
     uint32_t heap = esp_get_free_heap_size();
     portENTER_CRITICAL(&lock);
     diag.heap_after = heap;

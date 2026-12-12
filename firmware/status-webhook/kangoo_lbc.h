@@ -21,7 +21,7 @@ typedef struct {
     const char *reason;
 } lbc_wire_t;
 static inline bool lbc_length_valid(uint8_t pid,size_t len) {
-    return (pid==0x41 && len==126) || (pid==0x42 && len==70) ||
+    return (pid==0x41 && len==126) || (pid==0x42 && (len==70 || len==74)) ||
            (pid==0x04 && len>=14 && len<=128);
 }
 static inline bool lbc_wire_accept(lbc_wire_t *s,uint8_t d[8],unsigned dlc,uint8_t pid) {

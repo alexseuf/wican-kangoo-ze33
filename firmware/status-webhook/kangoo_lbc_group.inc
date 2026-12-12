@@ -104,12 +104,14 @@ static bool lbc_eval_group(pid_data2_t *p, uint8_t pid) {
     lbc_diag[group_index].parser_bytes=0;
     portEXIT_CRITICAL(&lbc_diag_lock);
     lbc_last_group[group_index]=0;
+    lilygo_heap_sample(LILYGO_HEAP_LBC_BEGIN);
     send_commands(p->init,2);
     twai_message_t tx_msg={0};
     lilygo_lbc_set_pid(pid);
     lilygo_diag_stage("pid_attempt");
     esp_err_t err=elm327_process_cmd((uint8_t*)p->cmd,strlen(p->cmd),&tx_msg,&autopidQueue);
     lilygo_lbc_set_pid(0);
+    lilygo_heap_sample(LILYGO_HEAP_LBC_RESPONSE);
     if (err!=ESP_OK) return lbc_result(pid,"command_error",0,false);
     if (xQueueReceive(autopidQueue,&elm327_response,pdMS_TO_TICKS(1000))!=pdPASS)
         return lbc_result(pid,"queue_timeout",0,false);
@@ -152,6 +154,7 @@ static bool lbc_eval_group(pid_data2_t *p, uint8_t pid) {
     lbc_last_group[group_index]=esp_timer_get_time();
     lilygo_diag_stage("value_decoded");
     xEventGroupSetBits(xautopid_event_group, ECU_CONNECTED_BIT);
+    lilygo_heap_sample(LILYGO_HEAP_LBC_DECODED);
     return lbc_result(pid,"decoded",elm327_response.length,true);
 }
 static bool lbc_value_fresh(const char *name) {

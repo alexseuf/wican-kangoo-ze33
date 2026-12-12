@@ -16,6 +16,9 @@
 #include "freertos/queue.h"
 #include "freertos/semphr.h"
 #include "autopid.h"
+#include "lilygo_heap_diag.h"
+#include "esp_system.h"
+#include "esp_heap_caps.h"
 bool lilygo_autopid_active(void);
 kangoo_soc_t lilygo_soc_snapshot(void);
 #include <stdlib.h>
@@ -23,6 +26,43 @@ kangoo_soc_t lilygo_soc_snapshot(void);
 #include <string.h>
 #include <time.h>
 
+// Static bounded diagnostics. Sampling cannot capture every allocation.
+// Lifetime low-water is cumulative, not attributable to a stage by itself.
+static portMUX_TYPE heap_lock=portMUX_INITIALIZER_UNLOCKED;
+typedef struct {uint32_t count,free_min,largest_min,lifetime_min_last;} heap_sample_t;
+static heap_sample_t samples[LILYGO_HEAP_COUNT];
+void lilygo_heap_sample(lilygo_heap_stage_t stage) {
+    if((unsigned)stage>=LILYGO_HEAP_COUNT) return;
+    uint32_t f=esp_get_free_heap_size();
+    uint32_t l=heap_caps_get_largest_free_block(MALLOC_CAP_INTERNAL|MALLOC_CAP_8BIT);
+    uint32_t m=esp_get_minimum_free_heap_size();
+    portENTER_CRITICAL(&heap_lock);
+    heap_sample_t *s=&samples[stage];
+    if(!s->count || f<s->free_min) s->free_min=f;
+    if(!s->count || l<s->largest_min) s->largest_min=l;
+    ++s->count; s->lifetime_min_last=m;
+    portEXIT_CRITICAL(&heap_lock);
+}
+void lilygo_heap_json(cJSON *root) {
+    static const char *names[]={"profile_begin","profile_buffer","profile_parsed","profile_end",
+        "lbc_begin","lbc_response","lbc_decoded","webhook_begin","webhook_config",
+        "webhook_values","webhook_body","webhook_end","ota_begin","ota_event","ota_end"};
+    heap_sample_t copy[LILYGO_HEAP_COUNT];
+    portENTER_CRITICAL(&heap_lock);
+    memcpy(copy,samples,sizeof(copy));
+    portEXIT_CRITICAL(&heap_lock);
+    cJSON *o=cJSON_AddObjectToObject(root,"heap_diagnostics");
+    if(!o) return;
+    for(unsigned i=0;i<LILYGO_HEAP_COUNT;i++){
+        if(!copy[i].count) continue;
+        cJSON *g=cJSON_AddObjectToObject(o,names[i]);
+        if(!g) continue;
+        cJSON_AddNumberToObject(g,"samples",copy[i].count);
+        cJSON_AddNumberToObject(g,"free_min_sampled",copy[i].free_min);
+        cJSON_AddNumberToObject(g,"largest_internal_min_sampled",copy[i].largest_min);
+        cJSON_AddNumberToObject(g,"lifetime_min_last",copy[i].lifetime_min_last);
+    }
+}
 static void utc_now(char *out, size_t size)
 {
     time_t now = time(NULL);
@@ -115,28 +155,52 @@ static char *make_body(void)
     }
     if (active) {
         char *cfg_json = autopid_get_config();
-        char *val_json = autopid_data_snapshot();
         cJSON *cfg = cfg_json ? cJSON_Parse(cfg_json) : NULL;
-        cJSON *vals = val_json ? cJSON_Parse(val_json) : NULL;
         free(cfg_json);
+        lilygo_heap_sample(LILYGO_HEAP_WEBHOOK_CONFIG);
+        char *val_json = autopid_data_snapshot();
+        cJSON *vals = val_json ? cJSON_Parse(val_json) : NULL;
         free(val_json);
-        // Native AutoPID profile owns the vehicle keys in active mode.
-        cJSON *item = NULL;
-        cJSON_ArrayForEach(item, cfg) {
-            if (!item->string || strcmp(item->string, "wifi_rssi") == 0) continue;
-            cJSON_DeleteItemFromObjectCaseSensitive(metadata, item->string);
-            cJSON_AddItemToObject(metadata, item->string, cJSON_Duplicate(item, true));
-            const cJSON *val = cJSON_GetObjectItemCaseSensitive(vals, item->string);
-            cJSON_DeleteItemFromObjectCaseSensitive(metrics, item->string);
-            cJSON_AddItemToObject(metrics, item->string, val ? cJSON_Duplicate(val, true) : cJSON_CreateNull());
+        lilygo_heap_sample(LILYGO_HEAP_WEBHOOK_VALUES);
+        if (!cJSON_IsObject(cfg) || !cJSON_IsObject(vals)) {
+            cJSON_Delete(cfg); cJSON_Delete(vals);
+            cJSON_Delete(metadata); cJSON_Delete(metrics); cJSON_Delete(root);
+            return NULL;
         }
-        // Never substitute a passive/fixture sample for missing native SOC.
-        if (!cJSON_GetObjectItemCaseSensitive(cfg, "SOC")) {
-            cJSON_DeleteItemFromObjectCaseSensitive(metrics, "SOC");
-            cJSON_AddNullToObject(metrics, "SOC");
+        // Move nodes instead of duplicating entire metadata/value trees.
+        // Transfer one node at a time; the remaining tree retains ownership.
+        bool ok=true, native_soc=false;
+        while (cfg->child && ok) {
+            cJSON *item=cJSON_DetachItemViaPointer(cfg,cfg->child);
+            if(!item->string || !strcmp(item->string,"wifi_rssi")) {
+                cJSON_Delete(item);
+                continue;
+            }
+            const char *key=item->string;
+            if(!strcmp(key,"SOC")) native_soc=true;
+            cJSON *val=cJSON_DetachItemFromObjectCaseSensitive(vals,key);
+            if(!val) val=cJSON_CreateNull();
+            cJSON_DeleteItemFromObjectCaseSensitive(metadata,key);
+            cJSON_DeleteItemFromObjectCaseSensitive(metrics,key);
+            // cJSON_AddItemToObject duplicates the key before freeing the
+            // old item->string. Add the value first while key is still valid.
+            if(!val || !cJSON_AddItemToObject(metrics,key,val)) {
+                cJSON_Delete(val); cJSON_Delete(item); ok=false; break;
+            }
+            if(!cJSON_AddItemToObject(metadata,key,item)) {
+                cJSON_Delete(item); ok=false; break;
+            }
+        }
+        if(ok && !native_soc) {
+            cJSON_DeleteItemFromObjectCaseSensitive(metrics,"SOC");
+            ok=cJSON_AddNullToObject(metrics,"SOC")!=NULL;
         }
         cJSON_Delete(cfg);
         cJSON_Delete(vals);
+        if(!ok) {
+            cJSON_Delete(metadata); cJSON_Delete(metrics); cJSON_Delete(root);
+            return NULL;
+        }
     }
     cJSON_AddItemToObject(root, "config", metadata);
     cJSON_AddItemToObject(root, "autopid_data", metrics);
@@ -201,10 +265,13 @@ static void status_webhook_task(void *arg)
             int64_t now = esp_timer_get_time();
             if (last_post < 0 || now - last_post >= (int64_t)interval * 1000000) {
                 last_post = now;
+                lilygo_heap_sample(LILYGO_HEAP_WEBHOOK_BEGIN);
                 char *body = make_body();
+                lilygo_heap_sample(LILYGO_HEAP_WEBHOOK_BODY);
                 int code = -1;
                 esp_err_t err = body ? post_status(cfg.url, body, &code) : ESP_ERR_NO_MEM;
                 free(body);
+                lilygo_heap_sample(LILYGO_HEAP_WEBHOOK_END);
                 // Keep a registration changed during the network operation intact.
                 ha_webhook_config_t current = {0};
                 if (ha_webhooks_get_config(&current) == ESP_OK &&

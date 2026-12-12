@@ -44,6 +44,35 @@ int main(void){
         assert(!lbc_response_valid(d,n,pid==0x41?0x42:0x41));
         d[8]^=1;assert(!lbc_response_valid(d,n,pid));
     }
+    // Measured Kangoo response: 74 bytes including 61 42; first 68
+    // data bytes are candidate cell values, last four bytes are unknown.
+    for(unsigned padded=0;padded<2;padded++){
+        size_t n=build(d,0x42,34);
+        assert(n==88);
+        d[1]=74;
+        for(unsigned j=0;j<4;j++) d[lbc_offset(70+j)]=0xa1+j;
+        lbc_wire_t w={0};
+        for(size_t i=0;i<11;i++){
+            unsigned dlc=(i==10 && !padded)?6:8;
+            assert(lbc_wire_accept(&w,d+i*8,dlc,0x42));
+        }
+        assert(w.frames==11 && w.remaining==0 && !strcmp(w.reason,"complete"));
+        assert(w.last_dlc==(padded?8:6));
+        assert(lbc_response_valid(d,n,0x42));
+        for(unsigned i=0;i<34;i++) assert(lbc_cell_mv(d,i)==3650+i);
+        for(unsigned j=0;j<4;j++) assert(d[lbc_offset(70+j)]==0xa1+j);
+        assert(!lbc_response_valid(d,n-8,0x42));
+        w=(lbc_wire_t){0};
+        for(size_t i=0;i<10;i++) assert(lbc_wire_accept(&w,d+i*8,8,0x42));
+        assert(!lbc_wire_accept(&w,d+80,5,0x42));
+        assert(!strcmp(w.reason,"truncated_frame"));
+        w=(lbc_wire_t){0};
+        for(size_t i=0;i<10;i++) assert(lbc_wire_accept(&w,d+i*8,8,0x42));
+        d[80]^=1; assert(!lbc_wire_accept(&w,d+80,8,0x42)); d[80]^=1;
+        d[1]=73; w=(lbc_wire_t){0};
+        assert(!lbc_wire_accept(&w,d,8,0x42));
+        assert(!lbc_response_valid(d,n,0x42));
+    }
     size_t n=build(d,0x04,6);
     assert(lbc_response_valid(d,n,0x04));
     d[2]=0x7f; assert(!lbc_response_valid(d,n,0x04));

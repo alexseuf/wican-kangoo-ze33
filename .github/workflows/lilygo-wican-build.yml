@@ -116,12 +116,12 @@ jobs:
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:
-          name: wican-lilygo-v012-cells
+          name: wican-lilygo-v014-cells
           path: build-lilygo/flash-package/
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:
-          name: wican-lilygo-v012-debug-symbols
+          name: wican-lilygo-v014-debug-symbols
           path: |
             build-lilygo/*.elf
             build-lilygo/*.map
