@@ -1,0 +1,92 @@
+name: Reproduce v0.05 crash symbols
+on:
+  push:
+    paths:
+      - '.github/workflows/reproduce-v005-symbols.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container: espressif/idf:v5.5.2
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: f75339dc8f363d5718c08c8425eb058c753caad2
+      - name: Host regression tests (URL policy and passive SoC)
+        shell: bash
+        run: |
+          cc -std=c11 -Wall -Wextra -Werror firmware/status-webhook/test_status.c -o /tmp/test-status
+          /tmp/test-status
+      - name: Apply board patch and build
+        shell: bash
+        run: |
+          set -euo pipefail
+          . /opt/esp/idf/export.sh
+          root="$PWD"
+          upstream="$(mktemp -d)"
+          git -C "$upstream" init
+          git -C "$upstream" fetch --depth 1 https://github.com/meatpiHQ/wican-fw.git b44b3998f4ebf7c4b4eeb8ad12df75738de67c10
+          git -C "$upstream" checkout --detach FETCH_HEAD
+          git -C "$upstream" apply "$root/firmware/lilygo-wican.patch"
+          cp -R diagnostics/passive_can/components/status_rgb "$upstream/components/"
+          python3 "$root/firmware/status-webhook/apply.py" "$upstream"
+          python3 "$root/firmware/status-webhook/optimize_size.py" "$upstream"
+          cd "$upstream"
+          idf.py -B "$root/build-lilygo" -DIDF_TARGET=esp32 -DHARDWARE_VER=5 -DLILYGO_PORT_SHA="f75339dc8f363d5718c08c8425eb058c753caad2" -DLILYGO_SOC_BENCH=OFF \
+            -DSDKCONFIG=sdkconfig.lilygo -DSDKCONFIG_DEFAULTS=sdkconfig.lilygo.defaults build
+          grep -q "^# CONFIG_BT_ENABLED is not set" sdkconfig.lilygo
+          cp lilygo-size-report.txt "$root/build-lilygo/"
+          idf.py -B "$root/build-lilygo" size-components > "$root/build-lilygo/size-components.txt"
+          idf.py -B "$root/build-lilygo" size-files > "$root/build-lilygo/size-files.txt"
+          cat "$root/build-lilygo/lilygo-size-report.txt"
+          cat "$root/build-lilygo/size-components.txt"
+      - name: Compare original instruction segments and decode backtrace
+        shell: bash
+        run: |
+          set -euo pipefail
+          . /opt/esp/idf/export.sh
+          cd build-lilygo
+          mkdir -p crash-symbols
+          python3 - <<'PY' | tee crash-symbols/segment-verification.txt
+          import hashlib, pathlib, struct
+          app = next(pathlib.Path('.').glob('wican-fw_lilygo*.bin'))
+          b = app.read_bytes()
+          expected = {
+              0x400d0020: (929664, "0477e8a3bb757051a133e01aa253ac048f5697c35b5a75191b96b1185268bd71"),
+              0x40080000: (81060, "d01eb463c9615206f11d5f8fd6b62cc80e84b0ef60bec62a176378cbdc02459b"),
+          }
+          assert b[0] == 0xe9
+          pos = 24
+          found = {}
+          for _ in range(b[1]):
+              addr, size = struct.unpack_from('<II', b, pos)
+              pos += 8
+              data = b[pos:pos+size]
+              pos += size
+              if addr in expected:
+                  found[addr] = (size, hashlib.sha256(data).hexdigest())
+                  print(hex(addr), found[addr], "match:", found[addr] == expected[addr])
+          if found == expected:
+              print("EXACT_EXECUTABLE_SEGMENTS_MATCH")
+          else:
+              print("NOT_VERIFIED_DO_NOT_USE_AS_EXACT_CRASH_SYMBOLS")
+          PY
+          elf=(wican-fw_lilygo*.elf)
+          test "${#elf[@]}" -eq 1
+          cp "${elf[0]}" crash-symbols/
+          cp wican-fw_lilygo*.map crash-symbols/
+          cp wican-fw_lilygo*.bin crash-symbols/
+          if grep -q '^EXACT_EXECUTABLE_SEGMENTS_MATCH$' crash-symbols/segment-verification.txt; then
+            xtensa-esp32-elf-addr2line -a -f -C -i -p -e "${elf[0]}" \
+              0x40105FFA 0x40106414 0x40082EF9 0x4000BFED 0x4008B2A6 \
+              0x40082307 0x40083CA2 0x40081A19 0x4008AF2D | tee crash-symbols/backtrace.txt
+          else
+            echo "Executable segments differ: no exact symbol attribution." | tee crash-symbols/backtrace.txt
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wican-v005-crash-symbols
+          path: build-lilygo/crash-symbols/
+          if-no-files-found: error
