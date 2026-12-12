@@ -48,7 +48,7 @@ index 30622b7..aff9623 100644
 +    list(APPEND srcs "lilygo_voltage.c" "lilygo_status.c")
 +    list(REMOVE_ITEM requires esp_adc)
 +endif()
-+if(EXISTS "../components/status_rgb/CMakeLists.txt")
++if(EXISTS "${CMAKE_CURRENT_LIST_DIR}/../components/status_rgb/CMakeLists.txt")
 +    list(APPEND requires status_rgb)
 +endif()
  idf_component_register(
