@@ -61,3 +61,11 @@ static inline unsigned lbc_cell_mv(const uint8_t *d,size_t index) {
     size_t i=2+index*2;
     return ((unsigned)d[lbc_offset(i)]<<8)|d[lbc_offset(i+1)];
 }
+
+// Provisional Kangoo module temperature conversion. Keep old profile raw
+// expressions valid and apply offset exactly once at group decode.
+static inline bool lbc_temperature_c(unsigned raw,int *out) {
+    if(!out || raw>100) return false;
+    *out=(int)raw-40;
+    return true;
+}

@@ -6,6 +6,8 @@ static struct {
     unsigned attempts, decoded, parser_bytes;
     const char *result;
 } lbc_diag[3];
+static uint8_t lbc_temperature_raw[4];
+static bool lbc_temperature_raw_valid;
 static unsigned lbc_index(uint8_t pid) {return pid==0x04?2:pid-0x41;}
 void lilygo_lbc_wire_result(uint8_t pid,const lbc_wire_t *wire) {
     if(pid!=0x41 && pid!=0x42 && pid!=0x04) return;
@@ -24,8 +26,11 @@ static bool lbc_result(uint8_t pid,const char *reason,unsigned n,bool ok) {
 }
 void lilygo_lbc_diag_json(cJSON *root) {
     __typeof__(lbc_diag) copy;
+    uint8_t raw[4]; bool raw_valid;
     portENTER_CRITICAL(&lbc_diag_lock);
     memcpy(copy,lbc_diag,sizeof(copy));
+    memcpy(raw,lbc_temperature_raw,sizeof(raw));
+    raw_valid=lbc_temperature_raw_valid;
     portEXIT_CRITICAL(&lbc_diag_lock);
     cJSON *o=cJSON_AddObjectToObject(root,"lbc_diagnostics");
     if(!o) return;
@@ -43,7 +48,13 @@ void lilygo_lbc_diag_json(cJSON *root) {
         cJSON_AddNumberToObject(g,"last_dlc",copy[i].wire.last_dlc);
         cJSON_AddNumberToObject(g,"parser_bytes",copy[i].parser_bytes);
     }
-    cJSON_AddStringToObject(o,"temperature_encoding","raw_unverified");
+    cJSON_AddStringToObject(o,"temperature_encoding","offset_minus_40_provisional");
+    cJSON_AddBoolToObject(o,"temperature_offset_verified",false);
+    cJSON_AddNumberToObject(o,"temperature_offset_c",-40);
+    if(raw_valid) {
+        cJSON *a=cJSON_AddArrayToObject(o,"temperature_raw");
+        if(a) for(unsigned i=0;i<4;i++) cJSON_AddItemToArray(a,cJSON_CreateNumber(raw[i]));
+    }
     // All profile parameters are immutable after initial configuration load.
     // Avoid waiting on the polling task or copying a large metadata object.
     if(all_pids && all_pids->mutex && xSemaphoreTake(all_pids->mutex,0)==pdTRUE) {
@@ -102,6 +113,7 @@ static bool lbc_eval_group(pid_data2_t *p, uint8_t pid) {
     ++lbc_diag[group_index].attempts;
     lbc_diag[group_index].result="running";
     lbc_diag[group_index].parser_bytes=0;
+    if(pid==0x04) lbc_temperature_raw_valid=false;
     portEXIT_CRITICAL(&lbc_diag_lock);
     lbc_last_group[group_index]=0;
     lilygo_heap_sample(LILYGO_HEAP_LBC_BEGIN);
@@ -121,6 +133,7 @@ static bool lbc_eval_group(pid_data2_t *p, uint8_t pid) {
     if (!lbc_response_valid(elm327_response.data,elm327_response.length,pid))
         return lbc_result(pid,"parser_validation",elm327_response.length,false);
     double values[62];
+    uint8_t raw[4]={0};
     for(unsigned i=0;i<count;i++){
         parameter_t *param=&p->parameters[i];
         char name[32], expr[48];
@@ -138,7 +151,12 @@ static bool lbc_eval_group(pid_data2_t *p, uint8_t pid) {
            !evaluate_expression((uint8_t*)param->expression,elm327_response.data,0,&values[i]) ||
            !isfinite(values[i])) return lbc_result(pid,"expression_validation",elm327_response.length,false);
         if(pid==0x04){
-            if(values[i]<0 || values[i]>100) return lbc_result(pid,"raw_temperature_range",elm327_response.length,false); // OVMS raw value, provisional.
+            unsigned b=elm327_response.data[lbc_offset(4+i*3)];
+            int corrected;
+            if(values[i]!=(double)b || !lbc_temperature_c(b,&corrected))
+                return lbc_result(pid,"raw_temperature_range",elm327_response.length,false);
+            raw[i]=(uint8_t)b;
+            values[i]=(double)corrected;
         }else{
             unsigned mv=lbc_cell_mv(elm327_response.data,i);
             if(mv<2000 || mv>5000 || fabs(values[i]*1000-mv)>0.01)
@@ -150,6 +168,12 @@ static bool lbc_eval_group(pid_data2_t *p, uint8_t pid) {
         param->value=round(values[i]*1000.0)/1000.0;
         param->failed=false;
         publish_parameter_mqtt(param);
+    }
+    if(pid==0x04) {
+        portENTER_CRITICAL(&lbc_diag_lock);
+        memcpy(lbc_temperature_raw,raw,sizeof(raw));
+        lbc_temperature_raw_valid=true;
+        portEXIT_CRITICAL(&lbc_diag_lock);
     }
     lbc_last_group[group_index]=esp_timer_get_time();
     lilygo_diag_stage("value_decoded");

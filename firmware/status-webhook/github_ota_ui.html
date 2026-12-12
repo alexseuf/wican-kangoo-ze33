@@ -2,7 +2,7 @@
     <tr><td>Current firmware</td><td id="github_ota_current">-</td></tr>
     <tr><td>Latest GitHub release</td><td id="github_ota_latest">Not checked</td></tr>
     <tr><td>Update status</td><td id="github_ota_phase">Ready</td></tr>
-    <tr><td>Progress</td><td><progress id="github_ota_progress" max="100" value="0" style="width:100%"></progress></td></tr>
+    <tr><td>Progress</td><td><div style="display:flex;align-items:center;gap:8px"><progress id="github_ota_progress" max="100" value="0" style="flex:1;min-width:0"></progress><span id="github_ota_percent" style="min-width:3.5em;text-align:right;font-variant-numeric:tabular-nums">0 %</span></div></td></tr>
     <tr><td><button type="button" class="system-button" id="github_ota_check" onclick="githubOtaAction('check')">Check for updates</button></td>
         <td><button type="button" class="system-button" id="github_ota_install" disabled>Install update</button></td></tr>
 </table>
@@ -11,12 +11,19 @@
 <p>Disconnect from vehicle before installing. The software stops TWAI automatically; hardware isolation during reset is not yet verified. Keep USB power connected. No manual Silent / SLCAN setting required with v0.15 or later. If an update fails after maintenance begins, CAN remains blocked until a deliberate restart while disconnected. Updates are downloaded directly from GitHub over HTTPS.</p>
 <p><a href="/kangoo-profile.json" download>Kangoo Z.E. 33 corrected 10-value profile (JSON)</a> — optional import; existing profile is not overwritten. HV voltage and energy interpretation require vehicle verification.</p>
 <p><a href="/kangoo-cells.json" download>Experimental Kangoo 96-cell profile (JSON)</a> — only after disconnected validation and explicit stationary diagnostic approval. Existing profile remains unchanged.</p>
+<p>Kangoo module temperatures: provisional -40 &deg;C conversion for the four existing LBC temperature fields. Raw bytes remain in local diagnostics. No profile reimport needed.</p>
 <p>Continuous AutoPID: enable existing AutoPID polling only for a supervised stationary test, then restart. This version limits the session to 10 minutes and stops after 30 seconds without matching responses. No verified vehicle-awake detection; return polling to disabled after testing.</p>
 <details><summary>OTA Diagnostics</summary><pre id="github_ota_diag" style="white-space:pre-wrap"></pre></details>
 <script>
 (function(){
     var $ = function(id){return document.getElementById('github_ota_'+id);};
     var timer, started = false, previous = '', localBusy = false, ready = false;
+    function setProgress(value){
+        var p=Number(value);
+        p=Number.isFinite(p)?Math.max(0,Math.min(100,Math.floor(p))):0;
+        $('progress').value=p;
+        $('percent').textContent=p+' %';
+    }
     // Local HTTP is not a secure context; WebCrypto may be unavailable.
     // SHA-256 per FIPS 180-4; fallback operates on bounded application images.
     function sha256Fallback(input){
@@ -55,6 +62,7 @@
         localBusy=true; started=true; previous=$('current').textContent;
         clearTimeout(timer);
         $('check').disabled=true; $('install').disabled=true; $('file').disabled=true; localControls();
+        setProgress(0);
         $('phase').textContent='Calculating SHA256';
         hashFile(file).then(function(hash){
             var xhr=new XMLHttpRequest();
@@ -63,12 +71,12 @@
             xhr.setRequestHeader('Content-Type','application/octet-stream');
             xhr.setRequestHeader('X-WiCAN-OTA','1');
             xhr.setRequestHeader('X-Firmware-SHA256',hash);
-            xhr.upload.onprogress=function(e){if(e.lengthComputable){$('progress').value=Math.min(99,Math.floor(e.loaded*100/e.total));$('phase').textContent='Uploading';}};
-            xhr.upload.onload=function(){$('phase').textContent='Verifying image';};
+            xhr.upload.onprogress=function(e){if(e.lengthComputable){setProgress(Math.min(99,Math.floor(e.loaded*100/e.total)));$('phase').textContent='Uploading';}};
+            xhr.upload.onload=function(){setProgress(99);$('phase').textContent='Verifying image';};
             function finish(message){localBusy=false;$('file').disabled=false;$('phase').textContent=message;clearTimeout(timer);timer=setTimeout(read,2500);}
-            xhr.onload=function(){if(xhr.status===200){$('progress').value=100;finish('Rebooting');}else{started=false;finish('Upload failed: '+xhr.responseText);}};
+            xhr.onload=function(){if(xhr.status===200){setProgress(100);finish('Rebooting');}else{started=false;setProgress(0);finish('Upload failed: '+xhr.responseText);}};
             xhr.onerror=xhr.ontimeout=function(){finish('Connection interrupted; checking boot status');};
-            xhr.onabort=function(){started=false;finish('Upload aborted');};
+            xhr.onabort=function(){started=false;setProgress(0);finish('Upload aborted');};
             xhr.send(file);
         }).catch(function(e){localBusy=false;started=false;$('file').disabled=false;failed(e);});
     };
@@ -76,7 +84,7 @@
         $('current').textContent=s.current || '-';
         $('latest').textContent=s.latest || 'Not checked';
         $('phase').textContent=s.phase.replace(/_/g,' ') + (s.phase==='error' ? ': '+s.error : '');
-        $('progress').value=s.progress || 0;
+        setProgress(s.progress || 0);
         var d=s.ota_diagnostics || {};
         var fields=[['HTTP status','http_status'],['Redirects (Location headers)','redirects'],['TLS error','tls_error'],['TLS verify flags','tls_verify_flags'],['TLS API result','tls_api_result'],['Heap before (bytes)','heap_before'],['Minimum sampled heap (bytes)','heap_min_sampled'],['Heap after (bytes)','heap_after'],['Minimum sampled largest block (bytes)','largest_block_min_sampled'],['Received bytes','received_bytes'],['Expected bytes','expected_bytes']];
         $('diag').textContent=fields.map(function(f){return f[0]+': '+(d[f[1]]===undefined?'-':d[f[1]]);}).join('\n')+'\nLast OTA error: '+s.error;
@@ -93,6 +101,7 @@
         if(started && s.phase==='error')started=false;
         if(started && previous && s.current!==previous){
             started=false; $('phase').textContent='Update booted: '+s.current;
+            if(s.initialized && s.running_state===2)setProgress(100);
         }
         clearTimeout(timer);
         timer=setTimeout(read,s.busy || started ? 1200 : 8000);

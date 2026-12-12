@@ -73,6 +73,13 @@ int main(void){
         assert(!lbc_wire_accept(&w,d,8,0x42));
         assert(!lbc_response_valid(d,n,0x42));
     }
+    int c=0;
+    assert(lbc_temperature_c(45,&c) && c==5);
+    assert(lbc_temperature_c(46,&c) && c==6);
+    assert(lbc_temperature_c(0,&c) && c==-40);
+    assert(lbc_temperature_c(100,&c) && c==60);
+    assert(!lbc_temperature_c(101,&c));
+    assert(!lbc_temperature_c(45,NULL));
     size_t n=build(d,0x04,6);
     assert(lbc_response_valid(d,n,0x04));
     d[2]=0x7f; assert(!lbc_response_valid(d,n,0x04));
