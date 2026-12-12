@@ -100,3 +100,7 @@ Separate status privacy from extended diagnostic selection: /check_status remain
 
 ### Next firmware UI: numeric OTA progress
 - [ ] Show the existing numeric progress (0–100%) next to the firmware update progress bar, for both GitHub online OTA and local BIN upload. Update both from a shared rendering helper, including local XHR upload, verification and completion paths. Keep 100% reserved for successful firmware verification/commit; preserve existing OTA safety gates and status messages. Add browser regression coverage. Include in next requested firmware build; no new firmware version solely for this note.
+
+
+### v0.16 module temperature correction
+- [ ] Operator requests correction of the four LBC 2104 module temperature values. Dashboard shows 45,45,45,46 raw versus independent EVC BATT_TEMP 5°C; offset -40°C is strongly plausible but not independently confirmed for Kangoo (OVMS Kangoo mapping uses raw, Zoe subtracts 40). Cross-check at another temperature or with independent diagnostic reference; implement provisional B6-40, B10-40, B13-40, B17-40 with compatible valid range and preserve raw values in diagnostics. Update embedded catalog and provide explicit compatible profile update for already-installed catalog, avoiding silent overwrite; preserve sensor IDs and existing user settings. Distinguish provisional scaling in HA/dashboard until verified. Do not apply a second offset to BATT_TEMP or INVERTER_TEMP (already scaled); inverter zero remains separately unverified. No standalone build or live changes for this note.
