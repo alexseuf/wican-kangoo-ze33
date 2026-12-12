@@ -28,3 +28,5 @@
 - [ ] AP19: audit LILYGO against original WICAN_V210 (OBD V2.10) rather than V300, preserving target ID 5, ESP32 board configuration and pinned upstream commit. Check voltage/sleep and all revision-specific branches; minimize differences, retain approved constraints and native communication. Follow AGENTS.md. Do not start a build solely for the reference decision; coordinate with AP18.
 
 - [ ] AP20: native GitHub release OTA per docs/online-ota.md, implementation 3c7a5eed7a4c96b5a7318206b0ed1f9f40c5b352. Verify CI and exact application binary, offline USB bootstrap, version check, interrupted download, SHA/image validation, rollback and health confirmation. Publish only an approved exact build. Test persistent compiler cache. No changes to CAN path.
+
+- [ ] AP21: v0.10 dual OTA: verify build and browser SHA test, local raw BIN update / corruption / interruption / concurrent request / boot confirmation while disconnected, retain GitHub update. No vehicle changes.
