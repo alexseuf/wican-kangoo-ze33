@@ -32,3 +32,7 @@
 - [ ] AP21: v0.10 dual OTA: verify build and browser SHA test, local raw BIN update / corruption / interruption / concurrent request / boot confirmation while disconnected, retain GitHub update. No vehicle changes.
 
 - [ ] AP22: automatic GitHub OTA publication; verify initial v0.10 release and both assets, confirm next successful CI automatically publishes a new immutable version, failed builds never publish, device install remains manual. Runtime acceptance separate.
+
+
+## v0.11 plan (operator request)
+Publish redirect-free latest.json on ota-manifest branch after exact latest release verification. Firmware uses raw.githubusercontent.com manifest, native ESP HTTPS OTA remains, diagnostics distinguish HTTP/TLS/heap/bytes and redirects. Include corrected Kangoo ten-value profile as optional release asset and preserve saved configuration; HV_V scale 0.5 per upstream PR #946, HV_AV kWh per PR #481, both pending vehicle-specific validation. No CAN transport changes or automatic device installation.

@@ -93,6 +93,31 @@ jobs:
             echo "Newer release already exists; skipping stale build."
             exit 0
           fi
-          gh release create "$tag" release/wican-lilygo-ota.bin release/wican-lilygo-update.json --target "$sha" --title "WiCAN LILYGO $version" --notes "CI-verified build $RUN_ID; source commit $sha. Automatically published after successful build and automated tests. Hardware/vehicle/OTA acceptance is separate; install manually only with OBD disconnected, Silent/SLCAN and stable USB power." --draft
+          assets=(release/wican-lilygo-ota.bin release/wican-lilygo-update.json)
+          if [[ -f release/kangoo-ze33-v011-car-data.json ]]; then
+            assets+=(release/kangoo-ze33-v011-car-data.json)
+          fi
+          gh release create "$tag" "${assets[@]}" --target "$sha" --title "WiCAN LILYGO $version" --notes "CI-verified build $RUN_ID; source commit $sha. Automatically published after successful build and automated tests. Hardware/vehicle/OTA acceptance is separate; install manually only with OBD disconnected, Silent/SLCAN and stable USB power." --draft
           gh release edit "$tag" --draft=false --latest
           gh release view "$tag" --json tagName,isDraft,url,assets
+      - name: Update redirect-free manifest from published latest release
+        run: |
+          set -euo pipefail
+          mkdir -p published
+          gh release download --pattern wican-lilygo-update.json --pattern wican-lilygo-ota.bin --dir published
+          python3 - <<'PY'
+          import hashlib,json,pathlib
+          m=json.load(open('published/wican-lilygo-update.json'))
+          b=pathlib.Path('published/wican-lilygo-ota.bin').read_bytes()
+          assert m['target']=='wican-lilygo-esp32' and len(b)==m['size']
+          assert hashlib.sha256(b).hexdigest()==m['sha256']
+          PY
+          if ! gh api "repos/$GH_REPO/git/ref/heads/ota-manifest" >/dev/null 2>&1; then
+            base="$(gh api "repos/$GH_REPO/git/ref/heads/main" --jq .object.sha)"
+            gh api "repos/$GH_REPO/git/refs" -f ref=refs/heads/ota-manifest -f sha="$base"
+          fi
+          old="$(gh api "repos/$GH_REPO/contents/latest.json?ref=ota-manifest" --jq .sha 2>/dev/null || true)"
+          payload="$(base64 -w0 published/wican-lilygo-update.json)"
+          args=(-f branch=ota-manifest -f message="Update latest OTA manifest" -f content="$payload")
+          if [[ -n "$old" ]]; then args+=(-f sha="$old"); fi
+          gh api --method PUT "repos/$GH_REPO/contents/latest.json" "${args[@]}"
