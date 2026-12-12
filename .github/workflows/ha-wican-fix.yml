@@ -1,0 +1,23 @@
+name: WiCAN HA integration patch checks
+on:
+  push:
+    paths:
+      - 'homeassistant/ha-wican-fix/**'
+      - '.github/workflows/ha-wican-fix.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch exact upstream source and run patch checks
+        run: |
+          set -eu
+          curl --fail --silent --show-error --location 'https://raw.githubusercontent.com/meatpiHQ/ha-wican/f7f0b20dc9b747f5ac98a127042c2a7e1a708097/custom_components/wican/sensor.py' -o /tmp/sensor.py
+          python3 homeassistant/ha-wican-fix/patch_sensor.py --check /tmp/sensor.py
+          python3 homeassistant/ha-wican-fix/test_lifecycle.py /tmp/sensor.py
+          python3 homeassistant/ha-wican-fix/patch_sensor.py /tmp/sensor.py
+          python3 -m py_compile /tmp/sensor.py
+          test -f /tmp/sensor.py.upstream-f7f0b20.bak
