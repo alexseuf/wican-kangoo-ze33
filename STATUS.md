@@ -107,3 +107,9 @@ Passive diagnostic build succeeded before RGB change; no full WiCAN port or MQTT
 
 - v0.04: fixed the exact upstream `httpd_resp_send` anchor in the size overlay. Passive and isolated SoC bench CI passed at 5ae5295dc8593b6434dbf11df25eb08b63eb4e9f (run 48990809751). The passive app is 1,285,520 bytes, saving 538,128 bytes versus v0.03 and leaving 549,488 bytes per OTA slot. The bench app is 1,288,944 bytes, saving 538,192 bytes. The CI gzip HTML is 22,309 bytes versus 140,464 bytes before modification.
 - OTA-installed passive v0.04 with OBD disconnected. HTTP 303 confirmed upload. Live JSON verified v0.04, the exact commit, bench flag false, Bluetooth disabled and numeric WLAN RSSI. WLAN, MQTT, CAN configuration and HA webhook were preserved. The broker reported the device online, and the device recorded a successful HA webhook POST after boot. The served gzip HTML matched the CI digest, decompressed cleanly and included the OTA form. Serial slot, browser rendering and vehicle SoC behavior were not verified in this run.
+
+## Home Assistant registry patch deployed — 2026-12-12
+
+- Installed the revision-checked registry patch from `68959e6d6707d7f7075b926ff11d800635028763` using verified SSH. The installed WiCAN entry point matched the pinned upstream blob. Backed it up as `__init__.py.upstream-f7f0b20.bak`. Python compilation and `ha core check` passed before restarting Home Assistant Core.
+- After restart, verified that the same HA device moved from software version 0.03 to 0.04. All nine WiCAN entity registry IDs and unique IDs matched the pre-restart inventory. RSSI and adapter uptime reported fresh values on successive webhooks. Recorder history for both entities was still available across the pre-restart period.
+- No new WiCAN errors appeared in the post-restart log review. MCP connections were briefly refused while Core was restarting. The startup log also showed an unrelated missing `stellantis_vehicles` integration.
