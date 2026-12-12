@@ -1,0 +1,156 @@
+{
+  "title": "OBD-Messwerte",
+  "path": "obd-messwerte",
+  "icon": "mdi:car-connected",
+  "type": "sections",
+  "max_columns": 2,
+  "sections": [
+    {
+      "type": "grid",
+      "cards": [
+        {
+          "type": "heading",
+          "heading": "Batterie und Bordnetz"
+        },
+        {
+          "type": "tile",
+          "entity": "sensor.wican_device_soc",
+          "name": "Ladestand",
+          "grid_options": {
+            "columns": 6,
+            "rows": 1
+          }
+        },
+        {
+          "type": "tile",
+          "entity": "sensor.wican_device_soh",
+          "name": "Batteriezustand",
+          "grid_options": {
+            "columns": 6,
+            "rows": 1
+          }
+        },
+        {
+          "type": "tile",
+          "entity": "sensor.wican_device_batt_temp",
+          "name": "Batterietemperatur",
+          "grid_options": {
+            "columns": 6,
+            "rows": 1
+          }
+        },
+        {
+          "type": "tile",
+          "entity": "sensor.wican_device_hv_v",
+          "name": "Hochvoltspannung",
+          "grid_options": {
+            "columns": 6,
+            "rows": 1
+          }
+        },
+        {
+          "type": "tile",
+          "entity": "sensor.wican_device_hv_a",
+          "name": "Hochvoltstrom",
+          "grid_options": {
+            "columns": 6,
+            "rows": 1
+          }
+        },
+        {
+          "type": "tile",
+          "entity": "sensor.wican_device_lv_v",
+          "name": "12-V-Bordnetzspannung",
+          "grid_options": {
+            "columns": 6,
+            "rows": 1
+          }
+        },
+        {
+          "type": "tile",
+          "entity": "sensor.wican_device_lv_a",
+          "name": "12-V-Strom",
+          "grid_options": {
+            "columns": 6,
+            "rows": 1
+          }
+        },
+        {
+          "type": "history-graph",
+          "title": "Ladestand · letzte 24 Stunden",
+          "hours_to_show": 24,
+          "entities": [
+            {
+              "entity": "sensor.wican_device_soc",
+              "name": "Ladestand"
+            }
+          ],
+          "grid_options": {
+            "columns": "full",
+            "rows": 4
+          }
+        }
+      ]
+    },
+    {
+      "type": "grid",
+      "cards": [
+        {
+          "type": "heading",
+          "heading": "Fahrzeugdaten"
+        },
+        {
+          "type": "tile",
+          "entity": "sensor.wican_device_range",
+          "name": "Reichweite",
+          "grid_options": {
+            "columns": 6,
+            "rows": 1
+          }
+        },
+        {
+          "type": "tile",
+          "entity": "sensor.wican_device_odometer",
+          "name": "Kilometerstand",
+          "grid_options": {
+            "columns": 6,
+            "rows": 1
+          }
+        },
+        {
+          "type": "markdown",
+          "title": "Verfügbare Entladeenergie",
+          "entity_id": [
+            "sensor.wican_device_hv_av"
+          ],
+          "grid_options": {
+            "columns": 6,
+            "rows": "auto"
+          },
+          "content": "{% set value = states('sensor.wican_device_hv_av') %}\n{% if is_number(value) %}{{ value | replace('.', ',') }} kWh{% else %}Unbekannt{% endif %}"
+        },
+        {
+          "type": "markdown",
+          "title": "Letzter Messwert-Empfang",
+          "entity_id": [
+            "sensor.wican_device_soc",
+            "sensor.wican_device_soh",
+            "sensor.wican_device_batt_temp",
+            "sensor.wican_device_hv_a",
+            "sensor.wican_device_lv_v",
+            "sensor.wican_device_lv_a",
+            "sensor.wican_device_range",
+            "sensor.wican_device_odometer",
+            "sensor.wican_device_hv_av",
+            "sensor.wican_device_hv_v"
+          ],
+          "grid_options": {
+            "columns": "full",
+            "rows": "auto"
+          },
+          "content": "{% set jetzt = as_timestamp(now()) %}\n{% set messwerte = [[\"sensor.wican_device_soc\",\"Ladestand\"],[\"sensor.wican_device_soh\",\"Batteriezustand\"],[\"sensor.wican_device_batt_temp\",\"Batterietemperatur\"],[\"sensor.wican_device_hv_v\",\"Hochvoltspannung\"],[\"sensor.wican_device_hv_a\",\"Hochvoltstrom\"],[\"sensor.wican_device_lv_v\",\"12-V-Bordnetzspannung\"],[\"sensor.wican_device_lv_a\",\"12-V-Strom\"],[\"sensor.wican_device_range\",\"Reichweite\"],[\"sensor.wican_device_odometer\",\"Kilometerstand\"],[\"sensor.wican_device_hv_av\",\"Verfügbare Entladeenergie\"]] %}\n| Messwert | Zuletzt empfangen |\n| :--- | :--- |\n{% for id, name in messwerte -%}\n| {{ name }} | {% if has_value(id) and is_number(states(id)) %}{{ ([0, jetzt - as_timestamp(states[id].last_reported)] | max) | int }} s{% elif id == 'sensor.wican_device_soc' %}Kein aktueller Wert · siehe Verlauf{% else %}Kein aktueller Wert{% endif %} |\n{% endfor -%}"
+        }
+      ]
+    }
+  ]
+}

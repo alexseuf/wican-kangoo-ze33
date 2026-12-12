@@ -1,14 +1,21 @@
 # Kangoo Z.E. 33 dashboard
 
-Initial responsive six-view dashboard deployed in Home Assistant on 2026-12-12 and configuration readback verified. [Storage dashboard configuration](kangoo-ze33.json) is a reusable export; existing evcc entity IDs are examples from the deployed config and may need adaptation on other installations. No live measurements, credentials, private URLs or vehicle identifiers are included.
+Responsive Home Assistant storage-mode dashboard with eight views: Aktuell, Batterie, Historie, Ladevorgänge, Diagnose, Einstellungen, OBD-Messwerte and Batteriediagnose. Exported from the deployed dashboard on 2026-12-12. Installation-specific FRITZ!Box device tracker omitted from the public export. Entity IDs are examples from the WiCAN integration and may need adaptation.
 
-Views: Aktuell, Batterie, Historie, Ladevorgänge, Diagnose, Einstellungen. Currently binds existing evcc capacity, charge limits and cumulative charging statistics. Unavailable WiCAN telemetry is explicitly marked as pending, not simulated. No write controls or firmware update controls are included.
+## Installation / update
 
-Next: bind validated MeatPi/WiCAN entities by their actual registry IDs. SoC, charging state, pack voltage/current and DC/AC power; history with separate axes where supported; cell voltages, min/max/delta and module temperatures only after vehicle validation; link availability, last valid data age, invalid responses and firmware version. Use unavailable rather than synthetic zero. Do not treat cached values as live.
+1. Install the ApexCharts Card and Plotly Graph Card via Home Assistant Marketplace/HACS.
+2. Copy [kangoo-cell-matrix-card.js](kangoo-cell-matrix-card.js) to `/config/www/kangoo-cell-matrix-card.js` on Home Assistant. Alternatively register the exact JS source as an inline module resource through the dashboard resource API (as on the original installation); do not register both.
+3. In Settings → Dashboards → Resources add `/local/kangoo-cell-matrix-card.js?v=1` as JavaScript module. Increment the version query when updating the file. Hard-refresh the browser (Ctrl+F5).
+4. Import the full dashboard JSON into a storage-mode dashboard using the raw configuration editor (JSON is valid YAML), or use the Lovelace API. Back up the existing dashboard before replacing it. The standalone [battery diagnosis view](kangoo-batteriediagnose.json) and [OBD view](kangoo-obd-messwerte.json) may be used separately.
+5. Check the WiCAN entity IDs and adapt existing evcc/RSSI/SoC helper references for your installation. Add your own router reachability tile if needed. Do not copy private URLs, credentials or vehicle identifiers into the repository.
 
-Diagnostic view updated with existing WiCAN status entities after installation on 2026-12-12. The router tracker is a separate reachability indication, not proof of telemetry freshness. Vehicle values remain pending. No firmware update action is exposed.
-The public export omits the installation-specific router device tracker; add your local adapter tracker if needed.
+## Battery diagnosis
 
-RSSI tile and 24-hour ApexCharts history (fixed -100 to -30 dBm) added and configuration readback verified. The dashboard references the template helper sensor.kangoo_wlan_signalstarke, which remains unavailable until telemetry is received. On a new installation create that helper or adapt the entity ID. No rendered screenshot or real history verified yet.
+The Plotly bar chart displays 96 individual cell voltages, with a dynamic Y-axis and minimum/maximum colors only for a complete set. The cell matrix uses 12 columns at desktop widths, 8/6/4 at smaller widths, and shows cell number and voltage to three decimals. Summary tiles calculate min, max, difference and sum from the 96 eligible individual readings. Relative colors indicate the distribution, not absolute safety limits. Missing cells are grey; incomplete datasets are not marked with global extrema.
 
-v0.03 preparation: added sensor.kangoo_obd_soc tiles and history graph, firmware registry version in Diagnose. The helper is installed but unavailable until actual valid data arrives. Expected upstream dynamic sensor ID must be confirmed after OTA. No bench fixture values are represented as vehicle telemetry.
+The existing 120-second HA reception-age check, ECU-online condition and 2–5 V display plausibility range are retained. The timestamp uses last_reported (fallback last_updated in frontend JS). Reception age is not proof of actual synchronized measurement time in the vehicle. The firmware summary and temperature cards retain their previous validation rules; experimental profile and temperature conversion remain subject to vehicle validation.
+
+Deployment: HA config write/readback and inline resource creation confirmed; no browser rendering or complete live 96-cell test confirmed. No firmware, vehicle polling or CAN changes. No credentials or live measurement snapshots in this export.
+
+Full export: [kangoo-ze33.json](kangoo-ze33.json).

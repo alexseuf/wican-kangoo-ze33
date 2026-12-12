@@ -40,3 +40,6 @@ Publish redirect-free latest.json on ota-manifest branch after exact latest rele
 
 ## v0.12 optional LBC diagnostics
 Experimental, separately selectable Kangoo 96-cell profile using native ELM327 and AutoPID. See branch lilygo-wican-port docs/kangoo-lbc.md and AP25. CI-verified automatic publication includes optional cell profile asset. Initial development run 49031895352 is superseded by the completed scope including confirmed OVMS inverter formula and freshness handling; do not publish that run. Preserve existing profile, no automatic installation or vehicle activation; disconnected memory/transport validation and explicit stationary diagnostic approval first.
+
+- [x] Dashboard: version the deployed 96-cell matrix resource, adaptive plot and eight-view export (HA save/readback confirmed; public export excludes local tracker).
+- [ ] Dashboard: verify browser rendering, responsive layout and a complete fresh 96-cell dataset; verify plot scale and min/max/delta/sum against actual validated data.

@@ -186,3 +186,7 @@ Publish redirect-free latest.json on ota-manifest branch after exact latest rele
 
 ## v0.12 optional LBC diagnostics
 Experimental, separately selectable Kangoo 96-cell profile using native ELM327 and AutoPID. See branch lilygo-wican-port docs/kangoo-lbc.md and AP25. CI-verified automatic publication includes optional cell profile asset. Initial development run 49031895352 is superseded by the completed scope including confirmed OVMS inverter formula and freshness handling; do not publish that run. Preserve existing profile, no automatic installation or vehicle activation; disconnected memory/transport validation and explicit stationary diagnostic approval first.
+
+## Dashboard synchronization — 2026-12-12
+
+Home Assistant storage dashboard exported with 8 views; battery diagnosis now uses the installed 96-cell matrix JS card and dynamic Plotly voltage scale. Public export omits the local router tracker. Resource source and installation instructions are tracked in dashboard/. HA write/readback confirmed; structural export checks verified 96 unique cell IDs and matching custom card type. Browser rendering and full 96-cell validation remain open. No firmware/CAN changes or new vehicle test.
