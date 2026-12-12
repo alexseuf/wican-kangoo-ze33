@@ -37,5 +37,24 @@ class CorrectedProfileTest(unittest.TestCase):
             if p["pid"] not in ("22320C", "222001"):
                 self.assertEqual(params[p["pid"]], p["parameters"][0])
 
+class CellsProfileTest(unittest.TestCase):
+    def test_cells(self):
+        root=Path(__file__).resolve().parents[1]
+        car=json.loads((root/"vehicle_profiles/kangoo-ze33-v012-cells.json").read_text())["cars"][0]
+        self.assertEqual(car["car_model"], "Renault: Kangoo Z.E. 33 - Cells (experimental)")
+        groups={p["pid"]:p for p in car["pids"]}
+        def offset(i):
+            return i+2 if i<6 else 8+((i-6)//7)*8+1+(i-6)%7
+        for pid,count,start in [("2141",62,1),("2142",34,63)]:
+            p=groups[pid]
+            self.assertEqual(len(p["parameters"]),count)
+            for i,param in enumerate(p["parameters"]):
+                hi,lo=offset(2+i*2),offset(3+i*2)
+                expr=f"[B{hi}:B{lo}]*0.001" if lo==hi+1 else f"(B{hi}*256+B{lo})*0.001"
+                self.assertEqual(param["name"],f"HV_C_V_{start+i:03}")
+                self.assertEqual(param["expression"],expr)
+                self.assertEqual(param["period"],"60000")
+        self.assertEqual([x["expression"] for x in groups["2104"]["parameters"]],["B6","B10","B13","B17"])
+
 if __name__ == "__main__":
     unittest.main()

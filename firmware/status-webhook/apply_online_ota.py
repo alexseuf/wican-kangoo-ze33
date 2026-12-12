@@ -18,6 +18,9 @@ profile = json.loads((overlay.parents[1] / "vehicle_profiles/kangoo-ze33-v011-ca
 # JSON is ASCII-escaped before converting to a C literal, including the degree sign.
 payload = json.dumps(profile, ensure_ascii=True, separators=(",", ":"))
 (root / "main/kangoo_v011_profile.h").write_text("static const char kangoo_v011_profile[] = " + json.dumps(payload) + ";\n")
+cells = json.loads((overlay.parents[1] / "vehicle_profiles/kangoo-ze33-v012-cells.json").read_text(encoding="utf-8"))
+payload = json.dumps(cells, ensure_ascii=True, separators=(",", ":"))
+(root / "main/kangoo_v012_cells.h").write_text("static const char kangoo_v012_cells[] = " + json.dumps(payload) + ";\n")
 edit("main/CMakeLists.txt", '"lilygo_webhook.c" "lilygo_soc.c"',
      '"lilygo_webhook.c" "lilygo_soc.c" "lilygo_online_ota.c"')
 edit("main/CMakeLists.txt", "PRIV_REQUIRES esp_http_client mbedtls esp_netif esp_wifi",

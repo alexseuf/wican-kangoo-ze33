@@ -5,6 +5,7 @@ on:
       - 'firmware/lilygo-wican.patch'
       - 'firmware/status-webhook/**'
       - 'vehicle_profiles/kangoo-ze33-v011-car-data.json'
+      - 'vehicle_profiles/kangoo-ze33-v012-cells.json'
       - 'tests/test_profile.py'
       - 'diagnostics/passive_can/components/status_rgb/**'
       - '.github/workflows/lilygo-wican-build.yml'
@@ -28,6 +29,8 @@ jobs:
         run: |
           cc -std=c11 -Wall -Wextra -Werror firmware/status-webhook/test_status.c -o /tmp/test-status
           /tmp/test-status
+          cc -std=c11 -Wall -Wextra -Werror firmware/status-webhook/test_lbc.c -o /tmp/test-lbc
+          /tmp/test-lbc
       - name: Restore compiler cache
         uses: actions/cache@v4
         with:
@@ -103,6 +106,7 @@ jobs:
           meta = {'version': version, 'target': 'wican-lilygo-esp32', 'size': len(data), 'sha256': hashlib.sha256(data).hexdigest()}
           (out / 'wican-lilygo-update.json').write_text(json.dumps(meta, separators=(',',':')) + '\n')
           shutil.copyfile('vehicle_profiles/kangoo-ze33-v011-car-data.json', out / 'kangoo-ze33-v011-car-data.json')
+          shutil.copyfile('vehicle_profiles/kangoo-ze33-v012-cells.json', out / 'kangoo-ze33-v012-cells.json')
           print(meta)
           PY
       - uses: actions/upload-artifact@v4
@@ -112,12 +116,12 @@ jobs:
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:
-          name: wican-lilygo-v011-ota-profile
+          name: wican-lilygo-v012-cells
           path: build-lilygo/flash-package/
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:
-          name: wican-lilygo-v011-debug-symbols
+          name: wican-lilygo-v012-debug-symbols
           path: |
             build-lilygo/*.elf
             build-lilygo/*.map

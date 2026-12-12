@@ -1,0 +1,29 @@
+#include <assert.h>
+#include <string.h>
+#include "kangoo_lbc.h"
+static size_t build(uint8_t *d, uint8_t pid, unsigned count) {
+    size_t len=2+count*2, frames=1+(len-6+6)/7;
+    memset(d,0,frames*8);
+    d[0]=0x10|(len>>8);d[1]=len;d[2]=0x61;d[3]=pid;
+    for(size_t i=1;i<frames;i++)d[i*8]=0x20|(i&15);
+    for(unsigned i=0;i<count;i++){
+        unsigned mv=3650+i;d[lbc_offset(2+i*2)]=mv>>8;d[lbc_offset(3+i*2)]=mv&255;
+    }
+    return frames*8;
+}
+int main(void){
+    uint8_t d[256],req[8]={2,0x21,0x41};
+    assert(lbc_read_allowed(0x79b,req,0x41));
+    assert(!lbc_read_allowed(0x79b,req,0));
+    assert(!lbc_read_allowed(0x7e4,req,0x41));
+    req[1]=0x2e;assert(!lbc_read_allowed(0x79b,req,0x41));
+    for(unsigned g=0;g<2;g++){
+        unsigned count=g?34:62;uint8_t pid=g?0x42:0x41;size_t n=build(d,pid,count);
+        assert(lbc_response_valid(d,n,pid));
+        for(unsigned i=0;i<count;i++)assert(lbc_cell_mv(d,i)==3650+i);
+        assert(!lbc_response_valid(d,n-8,pid));
+        assert(!lbc_response_valid(d,n,pid==0x41?0x42:0x41));
+        d[8]^=1;assert(!lbc_response_valid(d,n,pid));
+    }
+    return 0;
+}

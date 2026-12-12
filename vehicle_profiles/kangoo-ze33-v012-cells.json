@@ -1,0 +1,1177 @@
+{
+  "cars": [
+    {
+      "car_model": "Renault: Kangoo Z.E. 33 - Cells (experimental)",
+      "init": "ATSP6;ATSH7E4;ATCRA7EC;ATFCSM0;",
+      "pids": [
+        {
+          "pid": "222002",
+          "parameters": [
+            {
+              "name": "SOC",
+              "expression": "[B4:B5]*0.02",
+              "unit": "%",
+              "class": "battery",
+              "min": "0",
+              "max": "100",
+              "period": "10000",
+              "type": "Default"
+            }
+          ],
+          "pid_init": "ATSH7E4;ATCRA7EC;ATFCSM0;"
+        },
+        {
+          "pid": "223206",
+          "parameters": [
+            {
+              "name": "SOH",
+              "expression": "B4",
+              "unit": "%",
+              "class": "none",
+              "min": "0",
+              "max": "105",
+              "period": "10000",
+              "type": "Default"
+            }
+          ],
+          "pid_init": "ATSH7E4;ATCRA7EC;ATFCSM0;"
+        },
+        {
+          "pid": "222005",
+          "parameters": [
+            {
+              "name": "LV_V",
+              "expression": "[B4:B5]*0.01",
+              "unit": "V",
+              "class": "battery",
+              "period": "10000",
+              "type": "Default"
+            }
+          ],
+          "pid_init": "ATSH7E4;ATCRA7EC;ATFCSM0;"
+        },
+        {
+          "pid": "223028",
+          "parameters": [
+            {
+              "name": "LV_A",
+              "expression": "B4*0.01",
+              "unit": "A",
+              "class": "current",
+              "period": "10000",
+              "type": "Default"
+            }
+          ],
+          "pid_init": "ATSH7E4;ATCRA7EC;ATFCSM0;"
+        },
+        {
+          "pid": "222006",
+          "parameters": [
+            {
+              "name": "ODOMETER",
+              "expression": "[B4:B6]",
+              "class": "distance",
+              "unit": "km",
+              "min": "0",
+              "period": "10000",
+              "type": "Default"
+            }
+          ],
+          "pid_init": "ATSH7E4;ATCRA7EC;ATFCSM0;"
+        },
+        {
+          "pid": "223203",
+          "parameters": [
+            {
+              "name": "HV_V",
+              "expression": "[B4:B5]*0.5",
+              "unit": "V",
+              "class": "voltage",
+              "min": "200",
+              "max": "480",
+              "period": "10000",
+              "type": "Default"
+            }
+          ],
+          "pid_init": "ATSH7E4;ATCRA7EC;ATFCSM0;"
+        },
+        {
+          "pid": "223204",
+          "parameters": [
+            {
+              "name": "HV_A",
+              "expression": "([B4:B5]-32768)*0.25",
+              "unit": "A",
+              "class": "current",
+              "period": "10000",
+              "type": "Default"
+            }
+          ],
+          "pid_init": "ATSH7E4;ATCRA7EC;ATFCSM0;"
+        },
+        {
+          "pid": "222001",
+          "parameters": [
+            {
+              "name": "BATT_TEMP",
+              "expression": "B4-40",
+              "unit": "°C",
+              "class": "temperature",
+              "min": "-40",
+              "max": "80",
+              "period": "10000",
+              "type": "Default"
+            }
+          ],
+          "pid_init": "ATSH7E4;ATCRA7EC;ATFCSM0;"
+        },
+        {
+          "pid": "22320C",
+          "parameters": [
+            {
+              "name": "HV_AV",
+              "expression": "[B4:B5]*0.005",
+              "unit": "kWh",
+              "class": "energy",
+              "period": "10000",
+              "type": "Default"
+            }
+          ],
+          "pid_init": "ATSH7E4;ATCRA7EC;ATFCSM0;"
+        },
+        {
+          "pid": "223451",
+          "parameters": [
+            {
+              "name": "RANGE",
+              "expression": "[B4:B5]",
+              "unit": "km",
+              "class": "distance",
+              "period": "10000",
+              "type": "Default"
+            }
+          ],
+          "pid_init": "ATSH7E4;ATCRA7EC;ATFCSM0;"
+        },
+        {
+          "pid": "2141",
+          "pid_init": "ATSH79B;ATFCSH79B;ATFCSD300000;ATFCSM1;ATCRA7BB;",
+          "parameters": [
+            {
+              "name": "HV_C_V_001",
+              "expression": "[B4:B5]*0.001",
+              "unit": "V",
+              "class": "voltage",
+              "min": "2",
+              "max": "5",
+              "period": "60000",
+              "type": "Default"
+            },
+            {
+              "name": "HV_C_V_002",
+              "expression": "[B6:B7]*0.001",
+              "unit": "V",
+              "class": "voltage",
+              "min": "2",
+              "max": "5",
+              "period": "60000",
+              "type": "Default"
+            },
+            {
+              "name": "HV_C_V_003",
+              "expression": "[B9:B10]*0.001",
+              "unit": "V",
+              "class": "voltage",
+              "min": "2",
+              "max": "5",
+              "period": "60000",
+              "type": "Default"
+            },
+            {
+              "name": "HV_C_V_004",
+              "expression": "[B11:B12]*0.001",
+              "unit": "V",
+              "class": "voltage",
+              "min": "2",
+              "max": "5",
+              "period": "60000",
+              "type": "Default"
+            },
+            {
+              "name": "HV_C_V_005",
+              "expression": "[B13:B14]*0.001",
+              "unit": "V",
+              "class": "voltage",
+              "min": "2",
+              "max": "5",
+              "period": "60000",
+              "type": "Default"
+            },
+            {
+              "name": "HV_C_V_006",
+              "expression": "(B15*256+B17)*0.001",
+              "unit": "V",
+              "class": "voltage",
+              "min": "2",
+              "max": "5",
+              "period": "60000",
+              "type": "Default"
+            },
+            {
+              "name": "HV_C_V_007",
+              "expression": "[B18:B19]*0.001",
+              "unit": "V",
+              "class": "voltage",
+              "min": "2",
+              "max": "5",
+              "period": "60000",
+              "type": "Default"
+            },
+            {
+              "name": "HV_C_V_008",
+              "expression": "[B20:B21]*0.001",
+              "unit": "V",
+              "class": "voltage",
+              "min": "2",
+              "max": "5",
+              "period": "60000",
+              "type": "Default"
+            },
+            {
+              "name": "HV_C_V_009",
+              "expression": "[B22:B23]*0.001",
+              "unit": "V",
+              "class": "voltage",
+              "min": "2",
+              "max": "5",
+              "period": "60000",
+              "type": "Default"
+            },
+            {
+              "name": "HV_C_V_010",
+              "expression": "[B25:B26]*0.001",
+              "unit": "V",
+              "class": "voltage",
+              "min": "2",
+              "max": "5",
+              "period": "60000",
+              "type": "Default"
+            },
+            {
+              "name": "HV_C_V_011",
+              "expression": "[B27:B28]*0.001",
+              "unit": "V",
+              "class": "voltage",
+              "min": "2",
+              "max": "5",
+              "period": "60000",
+              "type": "Default"
+            },
+            {
+              "name": "HV_C_V_012",
+              "expression": "[B29:B30]*0.001",
+              "unit": "V",
+              "class": "voltage",
+              "min": "2",
+              "max": "5",
+              "period": "60000",
+              "type": "Default"
+            },
+            {
+              "name": "HV_C_V_013",
+              "expression": "(B31*256+B33)*0.001",
+              "unit": "V",
+              "class": "voltage",
+              "min": "2",
+              "max": "5",
+              "period": "60000",
+              "type": "Default"
+            },
+            {
+              "name": "HV_C_V_014",
+              "expression": "[B34:B35]*0.001",
+              "unit": "V",
+              "class": "voltage",
+              "min": "2",
+              "max": "5",
+              "period": "60000",
+              "type": "Default"
+            },
+            {
+              "name": "HV_C_V_015",
+              "expression": "[B36:B37]*0.001",
+              "unit": "V",
+              "class": "voltage",
+              "min": "2",
+              "max": "5",
+              "period": "60000",
+              "type": "Default"
+            },
+            {
+              "name": "HV_C_V_016",
+              "expression": "[B38:B39]*0.001",
+              "unit": "V",
+              "class": "voltage",
+              "min": "2",
+              "max": "5",
+              "period": "60000",
+              "type": "Default"
+            },
+            {
+              "name": "HV_C_V_017",
+              "expression": "[B41:B42]*0.001",
+              "unit": "V",
+              "class": "voltage",
+              "min": "2",
+              "max": "5",
+              "period": "60000",
+              "type": "Default"
+            },
+            {
+              "name": "HV_C_V_018",
+              "expression": "[B43:B44]*0.001",
+              "unit": "V",
+              "class": "voltage",
+              "min": "2",
+              "max": "5",
+              "period": "60000",
+              "type": "Default"
+            },
+            {
+              "name": "HV_C_V_019",
+              "expression": "[B45:B46]*0.001",
+              "unit": "V",
+              "class": "voltage",
+              "min": "2",
+              "max": "5",
+              "period": "60000",
+              "type": "Default"
+            },
+            {
+              "name": "HV_C_V_020",
+              "expression": "(B47*256+B49)*0.001",
+              "unit": "V",
+              "class": "voltage",
+              "min": "2",
+              "max": "5",
+              "period": "60000",
+              "type": "Default"
+            },
+            {
+              "name": "HV_C_V_021",
+              "expression": "[B50:B51]*0.001",
+              "unit": "V",
+              "class": "voltage",
+              "min": "2",
+              "max": "5",
+              "period": "60000",
+              "type": "Default"
+            },
+            {
+              "name": "HV_C_V_022",
+              "expression": "[B52:B53]*0.001",
+              "unit": "V",
+              "class": "voltage",
+              "min": "2",
+              "max": "5",
+              "period": "60000",
+              "type": "Default"
+            },
+            {
+              "name": "HV_C_V_023",
+              "expression": "[B54:B55]*0.001",
+              "unit": "V",
+              "class": "voltage",
+              "min": "2",
+              "max": "5",
+              "period": "60000",
+              "type": "Default"
+            },
+            {
+              "name": "HV_C_V_024",
+              "expression": "[B57:B58]*0.001",
+              "unit": "V",
+              "class": "voltage",
+              "min": "2",
+              "max": "5",
+              "period": "60000",
+              "type": "Default"
+            },
+            {
+              "name": "HV_C_V_025",
+              "expression": "[B59:B60]*0.001",
+              "unit": "V",
+              "class": "voltage",
+              "min": "2",
+              "max": "5",
+              "period": "60000",
+              "type": "Default"
+            },
+            {
+              "name": "HV_C_V_026",
+              "expression": "[B61:B62]*0.001",
+              "unit": "V",
+              "class": "voltage",
+              "min": "2",
+              "max": "5",
+              "period": "60000",
+              "type": "Default"
+            },
+            {
+              "name": "HV_C_V_027",
+              "expression": "(B63*256+B65)*0.001",
+              "unit": "V",
+              "class": "voltage",
+              "min": "2",
+              "max": "5",
+              "period": "60000",
+              "type": "Default"
+            },
+            {
+              "name": "HV_C_V_028",
+              "expression": "[B66:B67]*0.001",
+              "unit": "V",
+              "class": "voltage",
+              "min": "2",
+              "max": "5",
+              "period": "60000",
+              "type": "Default"
+            },
+            {
+              "name": "HV_C_V_029",
+              "expression": "[B68:B69]*0.001",
+              "unit": "V",
+              "class": "voltage",
+              "min": "2",
+              "max": "5",
+              "period": "60000",
+              "type": "Default"
+            },
+            {
+              "name": "HV_C_V_030",
+              "expression": "[B70:B71]*0.001",
+              "unit": "V",
+              "class": "voltage",
+              "min": "2",
+              "max": "5",
+              "period": "60000",
+              "type": "Default"
+            },
+            {
+              "name": "HV_C_V_031",
+              "expression": "[B73:B74]*0.001",
+              "unit": "V",
+              "class": "voltage",
+              "min": "2",
+              "max": "5",
+              "period": "60000",
+              "type": "Default"
+            },
+            {
+              "name": "HV_C_V_032",
+              "expression": "[B75:B76]*0.001",
+              "unit": "V",
+              "class": "voltage",
+              "min": "2",
+              "max": "5",
+              "period": "60000",
+              "type": "Default"
+            },
+            {
+              "name": "HV_C_V_033",
+              "expression": "[B77:B78]*0.001",
+              "unit": "V",
+              "class": "voltage",
+              "min": "2",
+              "max": "5",
+              "period": "60000",
+              "type": "Default"
+            },
+            {
+              "name": "HV_C_V_034",
+              "expression": "(B79*256+B81)*0.001",
+              "unit": "V",
+              "class": "voltage",
+              "min": "2",
+              "max": "5",
+              "period": "60000",
+              "type": "Default"
+            },
+            {
+              "name": "HV_C_V_035",
+              "expression": "[B82:B83]*0.001",
+              "unit": "V",
+              "class": "voltage",
+              "min": "2",
+              "max": "5",
+              "period": "60000",
+              "type": "Default"
+            },
+            {
+              "name": "HV_C_V_036",
+              "expression": "[B84:B85]*0.001",
+              "unit": "V",
+              "class": "voltage",
+              "min": "2",
+              "max": "5",
+              "period": "60000",
+              "type": "Default"
+            },
+            {
+              "name": "HV_C_V_037",
+              "expression": "[B86:B87]*0.001",
+              "unit": "V",
+              "class": "voltage",
+              "min": "2",
+              "max": "5",
+              "period": "60000",
+              "type": "Default"
+            },
+            {
+              "name": "HV_C_V_038",
+              "expression": "[B89:B90]*0.001",
+              "unit": "V",
+              "class": "voltage",
+              "min": "2",
+              "max": "5",
+              "period": "60000",
+              "type": "Default"
+            },
+            {
+              "name": "HV_C_V_039",
+              "expression": "[B91:B92]*0.001",
+              "unit": "V",
+              "class": "voltage",
+              "min": "2",
+              "max": "5",
+              "period": "60000",
+              "type": "Default"
+            },
+            {
+              "name": "HV_C_V_040",
+              "expression": "[B93:B94]*0.001",
+              "unit": "V",
+              "class": "voltage",
+              "min": "2",
+              "max": "5",
+              "period": "60000",
+              "type": "Default"
+            },
+            {
+              "name": "HV_C_V_041",
+              "expression": "(B95*256+B97)*0.001",
+              "unit": "V",
+              "class": "voltage",
+              "min": "2",
+              "max": "5",
+              "period": "60000",
+              "type": "Default"
+            },
+            {
+              "name": "HV_C_V_042",
+              "expression": "[B98:B99]*0.001",
+              "unit": "V",
+              "class": "voltage",
+              "min": "2",
+              "max": "5",
+              "period": "60000",
+              "type": "Default"
+            },
+            {
+              "name": "HV_C_V_043",
+              "expression": "[B100:B101]*0.001",
+              "unit": "V",
+              "class": "voltage",
+              "min": "2",
+              "max": "5",
+              "period": "60000",
+              "type": "Default"
+            },
+            {
+              "name": "HV_C_V_044",
+              "expression": "[B102:B103]*0.001",
+              "unit": "V",
+              "class": "voltage",
+              "min": "2",
+              "max": "5",
+              "period": "60000",
+              "type": "Default"
+            },
+            {
+              "name": "HV_C_V_045",
+              "expression": "[B105:B106]*0.001",
+              "unit": "V",
+              "class": "voltage",
+              "min": "2",
+              "max": "5",
+              "period": "60000",
+              "type": "Default"
+            },
+            {
+              "name": "HV_C_V_046",
+              "expression": "[B107:B108]*0.001",
+              "unit": "V",
+              "class": "voltage",
+              "min": "2",
+              "max": "5",
+              "period": "60000",
+              "type": "Default"
+            },
+            {
+              "name": "HV_C_V_047",
+              "expression": "[B109:B110]*0.001",
+              "unit": "V",
+              "class": "voltage",
+              "min": "2",
+              "max": "5",
+              "period": "60000",
+              "type": "Default"
+            },
+            {
+              "name": "HV_C_V_048",
+              "expression": "(B111*256+B113)*0.001",
+              "unit": "V",
+              "class": "voltage",
+              "min": "2",
+              "max": "5",
+              "period": "60000",
+              "type": "Default"
+            },
+            {
+              "name": "HV_C_V_049",
+              "expression": "[B114:B115]*0.001",
+              "unit": "V",
+              "class": "voltage",
+              "min": "2",
+              "max": "5",
+              "period": "60000",
+              "type": "Default"
+            },
+            {
+              "name": "HV_C_V_050",
+              "expression": "[B116:B117]*0.001",
+              "unit": "V",
+              "class": "voltage",
+              "min": "2",
+              "max": "5",
+              "period": "60000",
+              "type": "Default"
+            },
+            {
+              "name": "HV_C_V_051",
+              "expression": "[B118:B119]*0.001",
+              "unit": "V",
+              "class": "voltage",
+              "min": "2",
+              "max": "5",
+              "period": "60000",
+              "type": "Default"
+            },
+            {
+              "name": "HV_C_V_052",
+              "expression": "[B121:B122]*0.001",
+              "unit": "V",
+              "class": "voltage",
+              "min": "2",
+              "max": "5",
+              "period": "60000",
+              "type": "Default"
+            },
+            {
+              "name": "HV_C_V_053",
+              "expression": "[B123:B124]*0.001",
+              "unit": "V",
+              "class": "voltage",
+              "min": "2",
+              "max": "5",
+              "period": "60000",
+              "type": "Default"
+            },
+            {
+              "name": "HV_C_V_054",
+              "expression": "[B125:B126]*0.001",
+              "unit": "V",
+              "class": "voltage",
+              "min": "2",
+              "max": "5",
+              "period": "60000",
+              "type": "Default"
+            },
+            {
+              "name": "HV_C_V_055",
+              "expression": "(B127*256+B129)*0.001",
+              "unit": "V",
+              "class": "voltage",
+              "min": "2",
+              "max": "5",
+              "period": "60000",
+              "type": "Default"
+            },
+            {
+              "name": "HV_C_V_056",
+              "expression": "[B130:B131]*0.001",
+              "unit": "V",
+              "class": "voltage",
+              "min": "2",
+              "max": "5",
+              "period": "60000",
+              "type": "Default"
+            },
+            {
+              "name": "HV_C_V_057",
+              "expression": "[B132:B133]*0.001",
+              "unit": "V",
+              "class": "voltage",
+              "min": "2",
+              "max": "5",
+              "period": "60000",
+              "type": "Default"
+            },
+            {
+              "name": "HV_C_V_058",
+              "expression": "[B134:B135]*0.001",
+              "unit": "V",
+              "class": "voltage",
+              "min": "2",
+              "max": "5",
+              "period": "60000",
+              "type": "Default"
+            },
+            {
+              "name": "HV_C_V_059",
+              "expression": "[B137:B138]*0.001",
+              "unit": "V",
+              "class": "voltage",
+              "min": "2",
+              "max": "5",
+              "period": "60000",
+              "type": "Default"
+            },
+            {
+              "name": "HV_C_V_060",
+              "expression": "[B139:B140]*0.001",
+              "unit": "V",
+              "class": "voltage",
+              "min": "2",
+              "max": "5",
+              "period": "60000",
+              "type": "Default"
+            },
+            {
+              "name": "HV_C_V_061",
+              "expression": "[B141:B142]*0.001",
+              "unit": "V",
+              "class": "voltage",
+              "min": "2",
+              "max": "5",
+              "period": "60000",
+              "type": "Default"
+            },
+            {
+              "name": "HV_C_V_062",
+              "expression": "(B143*256+B145)*0.001",
+              "unit": "V",
+              "class": "voltage",
+              "min": "2",
+              "max": "5",
+              "period": "60000",
+              "type": "Default"
+            }
+          ]
+        },
+        {
+          "pid": "2142",
+          "pid_init": "ATSH79B;ATFCSH79B;ATFCSD300000;ATFCSM1;ATCRA7BB;",
+          "parameters": [
+            {
+              "name": "HV_C_V_063",
+              "expression": "[B4:B5]*0.001",
+              "unit": "V",
+              "class": "voltage",
+              "min": "2",
+              "max": "5",
+              "period": "60000",
+              "type": "Default"
+            },
+            {
+              "name": "HV_C_V_064",
+              "expression": "[B6:B7]*0.001",
+              "unit": "V",
+              "class": "voltage",
+              "min": "2",
+              "max": "5",
+              "period": "60000",
+              "type": "Default"
+            },
+            {
+              "name": "HV_C_V_065",
+              "expression": "[B9:B10]*0.001",
+              "unit": "V",
+              "class": "voltage",
+              "min": "2",
+              "max": "5",
+              "period": "60000",
+              "type": "Default"
+            },
+            {
+              "name": "HV_C_V_066",
+              "expression": "[B11:B12]*0.001",
+              "unit": "V",
+              "class": "voltage",
+              "min": "2",
+              "max": "5",
+              "period": "60000",
+              "type": "Default"
+            },
+            {
+              "name": "HV_C_V_067",
+              "expression": "[B13:B14]*0.001",
+              "unit": "V",
+              "class": "voltage",
+              "min": "2",
+              "max": "5",
+              "period": "60000",
+              "type": "Default"
+            },
+            {
+              "name": "HV_C_V_068",
+              "expression": "(B15*256+B17)*0.001",
+              "unit": "V",
+              "class": "voltage",
+              "min": "2",
+              "max": "5",
+              "period": "60000",
+              "type": "Default"
+            },
+            {
+              "name": "HV_C_V_069",
+              "expression": "[B18:B19]*0.001",
+              "unit": "V",
+              "class": "voltage",
+              "min": "2",
+              "max": "5",
+              "period": "60000",
+              "type": "Default"
+            },
+            {
+              "name": "HV_C_V_070",
+              "expression": "[B20:B21]*0.001",
+              "unit": "V",
+              "class": "voltage",
+              "min": "2",
+              "max": "5",
+              "period": "60000",
+              "type": "Default"
+            },
+            {
+              "name": "HV_C_V_071",
+              "expression": "[B22:B23]*0.001",
+              "unit": "V",
+              "class": "voltage",
+              "min": "2",
+              "max": "5",
+              "period": "60000",
+              "type": "Default"
+            },
+            {
+              "name": "HV_C_V_072",
+              "expression": "[B25:B26]*0.001",
+              "unit": "V",
+              "class": "voltage",
+              "min": "2",
+              "max": "5",
+              "period": "60000",
+              "type": "Default"
+            },
+            {
+              "name": "HV_C_V_073",
+              "expression": "[B27:B28]*0.001",
+              "unit": "V",
+              "class": "voltage",
+              "min": "2",
+              "max": "5",
+              "period": "60000",
+              "type": "Default"
+            },
+            {
+              "name": "HV_C_V_074",
+              "expression": "[B29:B30]*0.001",
+              "unit": "V",
+              "class": "voltage",
+              "min": "2",
+              "max": "5",
+              "period": "60000",
+              "type": "Default"
+            },
+            {
+              "name": "HV_C_V_075",
+              "expression": "(B31*256+B33)*0.001",
+              "unit": "V",
+              "class": "voltage",
+              "min": "2",
+              "max": "5",
+              "period": "60000",
+              "type": "Default"
+            },
+            {
+              "name": "HV_C_V_076",
+              "expression": "[B34:B35]*0.001",
+              "unit": "V",
+              "class": "voltage",
+              "min": "2",
+              "max": "5",
+              "period": "60000",
+              "type": "Default"
+            },
+            {
+              "name": "HV_C_V_077",
+              "expression": "[B36:B37]*0.001",
+              "unit": "V",
+              "class": "voltage",
+              "min": "2",
+              "max": "5",
+              "period": "60000",
+              "type": "Default"
+            },
+            {
+              "name": "HV_C_V_078",
+              "expression": "[B38:B39]*0.001",
+              "unit": "V",
+              "class": "voltage",
+              "min": "2",
+              "max": "5",
+              "period": "60000",
+              "type": "Default"
+            },
+            {
+              "name": "HV_C_V_079",
+              "expression": "[B41:B42]*0.001",
+              "unit": "V",
+              "class": "voltage",
+              "min": "2",
+              "max": "5",
+              "period": "60000",
+              "type": "Default"
+            },
+            {
+              "name": "HV_C_V_080",
+              "expression": "[B43:B44]*0.001",
+              "unit": "V",
+              "class": "voltage",
+              "min": "2",
+              "max": "5",
+              "period": "60000",
+              "type": "Default"
+            },
+            {
+              "name": "HV_C_V_081",
+              "expression": "[B45:B46]*0.001",
+              "unit": "V",
+              "class": "voltage",
+              "min": "2",
+              "max": "5",
+              "period": "60000",
+              "type": "Default"
+            },
+            {
+              "name": "HV_C_V_082",
+              "expression": "(B47*256+B49)*0.001",
+              "unit": "V",
+              "class": "voltage",
+              "min": "2",
+              "max": "5",
+              "period": "60000",
+              "type": "Default"
+            },
+            {
+              "name": "HV_C_V_083",
+              "expression": "[B50:B51]*0.001",
+              "unit": "V",
+              "class": "voltage",
+              "min": "2",
+              "max": "5",
+              "period": "60000",
+              "type": "Default"
+            },
+            {
+              "name": "HV_C_V_084",
+              "expression": "[B52:B53]*0.001",
+              "unit": "V",
+              "class": "voltage",
+              "min": "2",
+              "max": "5",
+              "period": "60000",
+              "type": "Default"
+            },
+            {
+              "name": "HV_C_V_085",
+              "expression": "[B54:B55]*0.001",
+              "unit": "V",
+              "class": "voltage",
+              "min": "2",
+              "max": "5",
+              "period": "60000",
+              "type": "Default"
+            },
+            {
+              "name": "HV_C_V_086",
+              "expression": "[B57:B58]*0.001",
+              "unit": "V",
+              "class": "voltage",
+              "min": "2",
+              "max": "5",
+              "period": "60000",
+              "type": "Default"
+            },
+            {
+              "name": "HV_C_V_087",
+              "expression": "[B59:B60]*0.001",
+              "unit": "V",
+              "class": "voltage",
+              "min": "2",
+              "max": "5",
+              "period": "60000",
+              "type": "Default"
+            },
+            {
+              "name": "HV_C_V_088",
+              "expression": "[B61:B62]*0.001",
+              "unit": "V",
+              "class": "voltage",
+              "min": "2",
+              "max": "5",
+              "period": "60000",
+              "type": "Default"
+            },
+            {
+              "name": "HV_C_V_089",
+              "expression": "(B63*256+B65)*0.001",
+              "unit": "V",
+              "class": "voltage",
+              "min": "2",
+              "max": "5",
+              "period": "60000",
+              "type": "Default"
+            },
+            {
+              "name": "HV_C_V_090",
+              "expression": "[B66:B67]*0.001",
+              "unit": "V",
+              "class": "voltage",
+              "min": "2",
+              "max": "5",
+              "period": "60000",
+              "type": "Default"
+            },
+            {
+              "name": "HV_C_V_091",
+              "expression": "[B68:B69]*0.001",
+              "unit": "V",
+              "class": "voltage",
+              "min": "2",
+              "max": "5",
+              "period": "60000",
+              "type": "Default"
+            },
+            {
+              "name": "HV_C_V_092",
+              "expression": "[B70:B71]*0.001",
+              "unit": "V",
+              "class": "voltage",
+              "min": "2",
+              "max": "5",
+              "period": "60000",
+              "type": "Default"
+            },
+            {
+              "name": "HV_C_V_093",
+              "expression": "[B73:B74]*0.001",
+              "unit": "V",
+              "class": "voltage",
+              "min": "2",
+              "max": "5",
+              "period": "60000",
+              "type": "Default"
+            },
+            {
+              "name": "HV_C_V_094",
+              "expression": "[B75:B76]*0.001",
+              "unit": "V",
+              "class": "voltage",
+              "min": "2",
+              "max": "5",
+              "period": "60000",
+              "type": "Default"
+            },
+            {
+              "name": "HV_C_V_095",
+              "expression": "[B77:B78]*0.001",
+              "unit": "V",
+              "class": "voltage",
+              "min": "2",
+              "max": "5",
+              "period": "60000",
+              "type": "Default"
+            },
+            {
+              "name": "HV_C_V_096",
+              "expression": "(B79*256+B81)*0.001",
+              "unit": "V",
+              "class": "voltage",
+              "min": "2",
+              "max": "5",
+              "period": "60000",
+              "type": "Default"
+            }
+          ]
+        },
+        {
+          "pid": "2104",
+          "pid_init": "ATSH79B;ATFCSH79B;ATFCSD300000;ATFCSM1;ATCRA7BB;",
+          "parameters": [
+            {
+              "name": "HV_T_1",
+              "expression": "B6",
+              "unit": "°C",
+              "class": "temperature",
+              "min": "0",
+              "max": "100",
+              "period": "60000",
+              "type": "Default"
+            },
+            {
+              "name": "HV_T_2",
+              "expression": "B10",
+              "unit": "°C",
+              "class": "temperature",
+              "min": "0",
+              "max": "100",
+              "period": "60000",
+              "type": "Default"
+            },
+            {
+              "name": "HV_T_3",
+              "expression": "B13",
+              "unit": "°C",
+              "class": "temperature",
+              "min": "0",
+              "max": "100",
+              "period": "60000",
+              "type": "Default"
+            },
+            {
+              "name": "HV_T_4",
+              "expression": "B17",
+              "unit": "°C",
+              "class": "temperature",
+              "min": "0",
+              "max": "100",
+              "period": "60000",
+              "type": "Default"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

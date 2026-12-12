@@ -45,3 +45,5 @@
 
 - [ ] AP24: v0.11 verify redirect-free manifest publication, native online/local OTA diagnostics and corrected optional ten-value profile; verify HV_V and HV_AV on approved stationary test and update live HA metadata after profile import. No automatic changes to stored profile.
 - [x] Install the verified v0.11 release via native local raw OTA; confirm both OTA records, preserved profile, and redirect-free GitHub manifest check.
+
+- [ ] AP25: validate experimental LBC profile, synthetic native response checks, offline memory, scoped read-only gate and full stationary response; validate cell sum vs pack voltage, temperatures, freshness and HA mapping; inverter formula remains open. See docs/kangoo-lbc.md.

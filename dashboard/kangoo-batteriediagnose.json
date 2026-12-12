@@ -1,0 +1,125 @@
+{
+  "title": "Batteriediagnose",
+  "path": "batteriediagnose",
+  "icon": "mdi:battery-heart-variant",
+  "type": "sections",
+  "max_columns": 2,
+  "sections": [
+    {
+      "type": "grid",
+      "cards": [
+        {
+          "type": "heading",
+          "heading": "Zellspannungen (experimentell)"
+        },
+        {
+          "type": "tile",
+          "entity": "sensor.wican_device_hv_c_v_min",
+          "name": "Minimum",
+          "grid_options": {
+            "columns": 6,
+            "rows": 1
+          }
+        },
+        {
+          "type": "tile",
+          "entity": "sensor.wican_device_hv_c_v_max",
+          "name": "Maximum",
+          "grid_options": {
+            "columns": 6,
+            "rows": 1
+          }
+        },
+        {
+          "type": "tile",
+          "entity": "sensor.wican_device_hv_c_v_avg",
+          "name": "Mittelwert",
+          "grid_options": {
+            "columns": 6,
+            "rows": 1
+          }
+        },
+        {
+          "type": "tile",
+          "entity": "sensor.wican_device_hv_c_v_delta_mv",
+          "name": "Differenz",
+          "grid_options": {
+            "columns": 6,
+            "rows": 1
+          }
+        },
+        {
+          "type": "tile",
+          "entity": "sensor.wican_device_hv_c_v_min_no",
+          "name": "Zelle Minimum",
+          "grid_options": {
+            "columns": 6,
+            "rows": 1
+          }
+        },
+        {
+          "type": "tile",
+          "entity": "sensor.wican_device_hv_c_v_max_no",
+          "name": "Zelle Maximum",
+          "grid_options": {
+            "columns": 6,
+            "rows": 1
+          }
+        },
+        {
+          "type": "markdown",
+          "content": "{% set ns=namespace(valid=0) %}\n{% for i in range(1,97) %}{% if is_number(states('sensor.wican_device_hv_c_v_%03d'|format(i))) %}{% set ns.valid=ns.valid+1 %}{% endif %}{% endfor %}\n**Verfügbare Einzelwerte: {{ ns.valid }}/96**\n\n| Zelle | Spannung | Zelle | Spannung | Zelle | Spannung | Zelle | Spannung |\n|---:|---:|---:|---:|---:|---:|---:|---:|\n{% for i in range(1,25) %}|{% for j in [0,24,48,72] %}{% set n=i+j %}{% set s=states('sensor.wican_device_hv_c_v_%03d'|format(n)) %} {{ n }} | {{ '%.3f V'|format(s|float) if is_number(s) else '—' }} |{% endfor %}\n{% endfor %}\n\n*Nur für validierte, frische Diagnosewerte verwenden.*",
+          "grid_options": {
+            "columns": "full",
+            "rows": "auto"
+          }
+        }
+      ]
+    },
+    {
+      "type": "grid",
+      "cards": [
+        {
+          "type": "heading",
+          "heading": "Batteriemodule"
+        },
+        {
+          "type": "tile",
+          "entity": "sensor.wican_device_hv_t_1",
+          "name": "Modul 1",
+          "grid_options": {
+            "columns": 6,
+            "rows": 1
+          }
+        },
+        {
+          "type": "tile",
+          "entity": "sensor.wican_device_hv_t_2",
+          "name": "Modul 2",
+          "grid_options": {
+            "columns": 6,
+            "rows": 1
+          }
+        },
+        {
+          "type": "tile",
+          "entity": "sensor.wican_device_hv_t_3",
+          "name": "Modul 3",
+          "grid_options": {
+            "columns": 6,
+            "rows": 1
+          }
+        },
+        {
+          "type": "tile",
+          "entity": "sensor.wican_device_hv_t_4",
+          "name": "Modul 4",
+          "grid_options": {
+            "columns": 6,
+            "rows": 1
+          }
+        }
+      ]
+    }
+  ]
+}
