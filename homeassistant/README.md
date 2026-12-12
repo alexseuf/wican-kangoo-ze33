@@ -10,8 +10,10 @@ Expose vehicle-reported LV_V from Kangoo PID 222005, [B4:B5]*0.01 V, after valid
 
 Canonical repository: https://github.com/meatpiHQ/ha-wican (Home Assistant domain wican; formerly jay-oswald/ha-wican). It receives HTTP webhook pushes from the adapter with AutoPID enabled. MQTT remains a separate supported transport and was verified for passive CAN forwarding.
 
-On the deployment instance, the Marketplace is available but the MeatPi repository is absent from the catalog. Adding the canonical custom repository was attempted and refused with warning_not_accepted. The operator must explicitly read and accept the Marketplace community-code warning before retrying. No integration was installed or activated and Home Assistant was not restarted. Do not bypass this gate.
+The operator accepted the Marketplace warning, official repository was added, revision f7f0b20 installed, Home Assistant restarted, and WiCAN config entry loaded. Diagnostic entities are present and webhook registration was confirmed by the operator. No telemetry push has yet been confirmed. The installed snapshot is older than the current README of the upstream project; its stale-data behavior needs validation.
 
 The current LILYGO firmware must remain listen-only until active diagnostics receive separate approval. Validate webhook compatibility and actual AutoPID telemetry before binding entities. Do not enable stock firmware updates for the custom LILYGO hardware; only use verified board-specific firmware. Keep last-seen and connected status visible; default to unavailable for stale telemetry. High-volume cell sensors require explicit enablement once validated.
 
 The initial dashboard already uses existing evcc entities and clearly marks pending telemetry. See [dashboard export](../dashboard/kangoo-ze33.json).
+
+Status-only firmware overlay: https://github.com/alexseuf/wican-kangoo-ze33/tree/lilygo-wican-port/firmware/status-webhook . The pinned original transport only supports HTTP, whereas HA registered HTTPS. New firmware candidate adds independent device status posts with certificate verification and no active CAN. CI and bench acceptance are required before use. Do not commit webhook URLs or credentials.

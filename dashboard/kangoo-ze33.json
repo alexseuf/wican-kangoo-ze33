@@ -176,7 +176,73 @@
             },
             {
               "type": "markdown",
-              "content": "**Integrationsstatus:** Einrichtung ausstehend.\n\nDie passive Firmware kann CAN-Rohdaten empfangen. AutoPID und Webhook-Telemetrie müssen vor dem Einbinden der Fahrzeugwerte separat validiert werden. Geplant: Verbindung, ECU-Status, letzter Empfang, WLAN, Firmware und Messdatenalter.\n\n[Projektstatus auf GitHub](https://github.com/alexseuf/wican-kangoo-ze33/blob/main/STATUS.md)"
+              "content": "**WiCAN-Integration installiert und Gerät eingerichtet.**\n\nMesswerte erscheinen, sobald die LILYGO erreichbar ist und Webhook-Daten liefert. AutoPID-Fahrzeugmessungen sind noch nicht validiert.\n\n[Projektstatus](https://github.com/alexseuf/wican-kangoo-ze33/blob/main/STATUS.md)"
+            },
+            {
+              "type": "tile",
+              "entity": "binary_sensor.wican_device_ecu_status",
+              "name": "ECU-Kommunikation",
+              "grid_options": {
+                "columns": 6
+              },
+              "tap_action": {
+                "action": "more-info"
+              }
+            },
+            {
+              "type": "tile",
+              "entity": "sensor.wican_device_batt_voltage",
+              "name": "Adapter-Bordnetzspannung",
+              "grid_options": {
+                "columns": 6
+              },
+              "tap_action": {
+                "action": "more-info"
+              }
+            },
+            {
+              "type": "tile",
+              "entity": "sensor.wican_device_uptime",
+              "name": "Betriebsdauer",
+              "grid_options": {
+                "columns": 6
+              },
+              "tap_action": {
+                "action": "more-info"
+              }
+            },
+            {
+              "type": "tile",
+              "entity": "sensor.wican_device_wifi_mode",
+              "name": "WLAN-Modus",
+              "grid_options": {
+                "columns": 6
+              },
+              "tap_action": {
+                "action": "more-info"
+              }
+            },
+            {
+              "type": "tile",
+              "entity": "binary_sensor.wican_device_ble_status",
+              "name": "Bluetooth",
+              "grid_options": {
+                "columns": 6
+              },
+              "tap_action": {
+                "action": "more-info"
+              }
+            },
+            {
+              "type": "tile",
+              "entity": "sensor.wican_device_vpn_status",
+              "name": "VPN-Status",
+              "grid_options": {
+                "columns": 6
+              },
+              "tap_action": {
+                "action": "more-info"
+              }
             }
           ]
         }

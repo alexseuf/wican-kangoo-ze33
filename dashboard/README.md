@@ -5,3 +5,6 @@ Initial responsive six-view dashboard deployed in Home Assistant on 2026-12-12 a
 Views: Aktuell, Batterie, Historie, Ladevorgänge, Diagnose, Einstellungen. Currently binds existing evcc capacity, charge limits and cumulative charging statistics. Unavailable WiCAN telemetry is explicitly marked as pending, not simulated. No write controls or firmware update controls are included.
 
 Next: bind validated MeatPi/WiCAN entities by their actual registry IDs. SoC, charging state, pack voltage/current and DC/AC power; history with separate axes where supported; cell voltages, min/max/delta and module temperatures only after vehicle validation; link availability, last valid data age, invalid responses and firmware version. Use unavailable rather than synthetic zero. Do not treat cached values as live.
+
+Diagnostic view updated with existing WiCAN status entities after installation on 2026-12-12. The router tracker is a separate reachability indication, not proof of telemetry freshness. Vehicle values remain pending. No firmware update action is exposed.
+The public export omits the installation-specific router device tracker; add your local adapter tracker if needed.
