@@ -30,3 +30,8 @@ Passive diagnostic build succeeded before RGB change; no full WiCAN port or MQTT
 - The [LILYGO WiCAN port branch](https://github.com/alexseuf/wican-kangoo-ze33/tree/lilygo-wican-port) contains the pinned upstream patch and its CI workflow. Build iterations fixed the hardware label, a legacy UART timeout cast and RGB dependency discovery. Linking then exposed an ESP32 IRAM overflow. Flash-backed Wi-Fi paths resolved the IRAM overflow. A board-specific partition table provides two 0x1c0000 OTA slots in 4 MiB. The passive diagnostic remains installed on the board.
 
 - [WiCAN CI run 48965135922](https://github.com/alexseuf/wican-kangoo-ze33/actions/runs/48965135922) passed at `e21740e` with ESP-IDF 5.5.2. Verified artifact 16612319607, the ZIP digest and the per-file SHA-256 checksums. The manifest contains the bootloader, partition table, OTA initialization data and a 1,783,456-byte application with 51,552 bytes free per OTA slot. Full WiCAN flashing and bench verification await explicit approval.
+
+## WiCAN on the USB bench — 2026-12-12
+
+- Flashed the approved `e21740e` CI image from artifact 16612319607 with esptool 4.11.0 over COM3. esptool verified all four manifest regions, including OTA initialization. ESP-IDF 5.5.2 booted the WiCAN LILYGO app with its 4 MiB layout on USB power. The first boot initialized LittleFS. A second boot mounted it successfully and initialized Wi-Fi without a reset loop.
+- Windows detected the board's access point, associated and received HTTP 200 from the WiCAN page. `/check_status` reported onboard voltage as `N/A`, as expected. The previous Windows WLAN connection was restored after the test. MQTT still needs station-mode network access and a reachable bench broker. CAN/OBD remained disconnected throughout.
