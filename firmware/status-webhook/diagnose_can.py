@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Instrument the original WiCAN path without weakening the v0.05 send gate."""
+"""Native WiCAN diagnostics with cumulative pre-request counters separated from live faults."""
 from pathlib import Path
 import shutil
 import sys
@@ -20,6 +20,8 @@ for path in ("main/can.c", "main/autopid.c", "main/elm327.c", "main/config_serve
 
 edit("main/can.c", "static bool lilygo_tx_fault;", """static bool lilygo_tx_fault;
 static portMUX_TYPE diag_lock = portMUX_INITIALIZER_UNLOCKED;
+static bool baseline_valid;
+static uint32_t baseline_bus_errors, baseline_rx_missed, baseline_rx_overrun;
 static struct {
     uint32_t attempts, queued, rejected, rx_frames;
     uint32_t last_id, pid_attempts, responses;
@@ -95,11 +97,26 @@ edit("main/can.c", """    if (twai_get_status_info(&status) != ESP_OK ||
         lilygo_tx_fault = true;
         return ESP_ERR_INVALID_STATE;
     }""", """    esp_err_t status_err = twai_get_status_info(&status);
+    // Cumulative counters may contain events from before the first request.
+    // Preserve native TWAI bus-off handling and reject live errors, failed
+    // transmissions and any subsequent increase/change in these counters.
+    if (!baseline_valid && status_err == ESP_OK &&
+        status.state == TWAI_STATE_RUNNING && !status.tx_failed_count &&
+        !status.tx_error_counter && !status.rx_error_counter) {
+        portENTER_CRITICAL(&diag_lock);
+        baseline_bus_errors = status.bus_error_count;
+        baseline_rx_missed = status.rx_missed_count;
+        baseline_rx_overrun = status.rx_overrun_count;
+        baseline_valid = true;
+        portEXIT_CRITICAL(&diag_lock);
+    }
+    const bool new_bus_error = status.bus_error_count != baseline_bus_errors;
+    const bool new_rx_missed = status.rx_missed_count != baseline_rx_missed;
+    const bool new_rx_overrun = status.rx_overrun_count != baseline_rx_overrun;
     if (status_err != ESP_OK ||
-        status.state != TWAI_STATE_RUNNING || status.bus_error_count ||
+        status.state != TWAI_STATE_RUNNING || new_bus_error ||
         status.tx_failed_count || status.tx_error_counter ||
-        status.rx_error_counter || status.rx_missed_count ||
-        status.rx_overrun_count) {
+        status.rx_error_counter || new_rx_missed || new_rx_overrun) {
         lilygo_tx_fault = true;
         portENTER_CRITICAL(&diag_lock);
         diag.fault_latched = true;
@@ -108,11 +125,11 @@ edit("main/can.c", """    if (twai_get_status_info(&status) != ESP_OK ||
         return diag_send_result(ESP_ERR_INVALID_STATE,
             status_err != ESP_OK ? "twai_status_unavailable" :
             status.state != TWAI_STATE_RUNNING ? "twai_not_running" :
-            status.bus_error_count ? "bus_error_count" :
+            new_bus_error ? "new_bus_error" :
             status.tx_failed_count ? "tx_failed_count" :
             status.tx_error_counter ? "tx_error_counter" :
             status.rx_error_counter ? "rx_error_counter" :
-            status.rx_missed_count ? "rx_missed_count" : "rx_overrun_count");
+            new_rx_missed ? "new_rx_missed" : "new_rx_overrun");
     }""")
 edit("main/can.c", """		return twai_transmit(message, ticks_to_wait);
 	}
@@ -157,8 +174,14 @@ static void diag_status_fields(cJSON *o, const twai_status_info_t *s)
 void lilygo_diag_json(cJSON *root)
 {
     __typeof__(diag) copy;
+    bool base_valid;
+    uint32_t base_bus, base_missed, base_overrun;
     portENTER_CRITICAL(&diag_lock);
     copy = diag;
+    base_valid = baseline_valid;
+    base_bus = baseline_bus_errors;
+    base_missed = baseline_rx_missed;
+    base_overrun = baseline_rx_overrun;
     portEXIT_CRITICAL(&diag_lock);
     cJSON *o = cJSON_AddObjectToObject(root, "can_diagnostics");
     if (!o) return;
@@ -174,6 +197,15 @@ void lilygo_diag_json(cJSON *root)
     cJSON_AddStringToObject(o, "last_response", copy.response);
     cJSON_AddNumberToObject(o, "matching_can_responses", copy.responses);
     cJSON_AddBoolToObject(o, "fault_latched", copy.fault_latched);
+    cJSON_AddBoolToObject(o, "baseline_valid", base_valid);
+    if (base_valid) {
+        cJSON *base = cJSON_AddObjectToObject(o, "pre_request_baseline");
+        if (base) {
+            cJSON_AddNumberToObject(base, "bus_error_count", base_bus);
+            cJSON_AddNumberToObject(base, "rx_missed_count", base_missed);
+            cJSON_AddNumberToObject(base, "rx_overrun_count", base_overrun);
+        }
+    }
     twai_status_info_t s = {0};
     esp_err_t err = twai_get_status_info(&s);
     cJSON_AddStringToObject(o, "twai_status_result", esp_err_to_name(err));
@@ -261,3 +293,15 @@ s, n = re.subn(r'^([ \t]*)ESP_LOG[IEWD]\(TAG, "(?:device_config\.(?:sta_pass|ap_
 if n != 7:
     raise SystemExit(f"Unexpected credential log count: {n}")
 p.write_text(s)
+
+# Prevent stale browser snapshots without modifying the original UI.
+edit("main/config_server.c", """	httpd_resp_set_type(req, "application/json");
+	httpd_resp_send(req, resp_str, HTTPD_RESP_USE_STRLEN);
+	free(resp_str);
+	return ESP_OK;""", """	httpd_resp_set_type(req, "application/json");
+#if HARDWARE_VER == WICAN_LILYGO
+    httpd_resp_set_hdr(req, "Cache-Control", "no-store");
+#endif
+	httpd_resp_send(req, resp_str, HTTPD_RESP_USE_STRLEN);
+	free(resp_str);
+	return ESP_OK;""")
