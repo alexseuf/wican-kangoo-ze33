@@ -19,3 +19,9 @@ Passive diagnostic build succeeded before RGB change; no full WiCAN port or MQTT
 
 - The passive ESP32 RGB build and RGB mapping test passed in [GitHub Actions run 48957472308](https://github.com/alexseuf/wican-kangoo-ze33/actions/runs/48957472308) at commit `4b91cdc2542b44acd3f07ac56bf7fdec0f1a5c3c` using ESP-IDF 5.5.2. Downloaded artifact 16609882200 and verified the GitHub ZIP digest and all five SHA-256 entries. Its manifest targets classic ESP32 with a 2 MB image configuration. The physical flash capacity is still unknown.
 - Windows enumerated a WCH CH9102 USB UART on COM3. esptool 4.11.0 and Windows SerialPort both returned access denied opening it. Chip and flash IDs, original flash backup, write approval, passive boot and serial output are pending. No firmware was written and no vehicle CAN queries were sent.
+
+## USB bench validation — 2026-12-12
+
+- With local device access enabled, esptool 4.11.0 identified the USB-only board on COM3 as ESP32-D0WDQ6-V3 revision 3.1 with 4 MiB physical flash. Read all 4,194,304 bytes before writing and recorded the SHA-256 locally.
+- With explicit approval, flashed the three ranges from the verified run 48957472308 manifest. esptool verified each written range. At 115200 baud the ESP-IDF 5.5.2 application reported `LISTEN_ONLY 500000; no ACK or transmit` followed by three `STATUS frames=0 state=1 rx_missed=0 rx_overrun=0 bus_errors=0` messages on USB power with CAN disconnected.
+- The boot log confirmed 4 MiB physical flash and a 2 MiB image header. The passive project's defaults now select 4 MiB for fresh builds. Physical LED behavior, CAN transceiver supply and isolated CAN reception still need bench verification.

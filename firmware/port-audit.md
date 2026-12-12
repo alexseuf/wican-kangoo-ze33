@@ -19,3 +19,11 @@ Inspected CMakeLists.txt, main/hw_config.h, main/sleep_mode.c, main/CMakeLists.t
 Manufacturer example: https://github.com/Xinyuan-LilyGO/T-CAN485/blob/arduino-esp32-libs_v3.0.1/examples/CAN/CAN.ino and pin_config.h.
 
 Full port acceptance: pinned source plus reviewed board patch, reproducible build, correct flash manifest, no unsupported ADC or GPIO use, safe disabled active polling by default, verified USB-powered boot and Wi-Fi/MQTT bench test before separate approval for vehicle diagnostics.
+
+## Classic ESP32 bench findings
+
+The board readback identifies ESP32-D0WDQ6-V3 revision 3.1 and 4 MiB flash. The passive diagnostic boots over USB. Measure the transceiver supply and mode before relying on physical CAN reception.
+
+- `main/can.c` installs the TWAI driver in `can_enable` and uses `can_send` for direct hardware transmission. All non-Pro paths from SLCAN, GVRET, ELM327, MQTT and the main TX task converge here. Force listen-only with zero TX queue in the bench variant at driver install and reject sends at this boundary, including after any protocol-driven reconfiguration.
+- `main/main.c` configures the original BLE-enable strap and LED pins. Remove those GPIO accesses for LILYGO and use explicit software BLE configuration. Convert the LED call sites in `ble.c`, `comm_server.c`, `config_server.c`, `main.c` and `mqtt.c` to logical events, with independent connection state for overlapping clients.
+- `main/main.c` calls `sleep_mode_init` even when sleep is configured off. Exclude the original ADC and sleep implementation from the LILYGO target and report unavailable voltage to the web, MQTT and ELM327 consumers. Check each consumer's error handling before enabling network services.
