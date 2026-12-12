@@ -16,3 +16,6 @@ After every successful firmware build, retrieve the exact OTA application binary
 
 ## Test progression (operator decision, 2026-12-12)
 The operator reports the prior isolated CAN bench test completed. Do not repeat an unchanged test solely by habit. Distinguish previous evidence from validation of new changes. Subsequent explicitly approved stationary vehicle diagnosis starts with the existing read-only SOC-only profile and existing safety conditions. No driving or unattended tests; disconnect on faults. Prioritize original communication; no separate test firmware or unrelated modifications.
+
+## Next investigation: OTA reliability (operator request)
+Read [OTA diagnosis and recovery notes](docs/ota-diagnosis.md) before further firmware work. Investigate interrupted upload, rollback confirmation timing and runtime heap/Wi-Fi evidence first, with adapter disconnected. Preserve original communication paths. For next necessary build use persistent ccache and profile container initialization; retain tests, checksum and symbols. Do not claim a new build is necessary before evidence.
