@@ -37,3 +37,5 @@ Passive diagnostic build succeeded before RGB change; no full WiCAN port or MQTT
 - Windows detected the board's access point, associated and received HTTP 200 from the WiCAN page. `/check_status` reported onboard voltage as `N/A`, as expected. The previous Windows WLAN connection was restored after the test. MQTT still needs station-mode network access and a reachable bench broker. CAN/OBD remained disconnected throughout.
 
 - Station WLAN configured on the USB bench and the WiCAN status endpoint verified from the LAN. MQTT was enabled for a local anonymous broker with CAN transmit disabled. The broker was unreachable from the bench PC during the connection check, so MQTT delivery remains unverified.
+
+- After switching to the local broker's wired interface, verified WiCAN's retained `online` status using an anonymous MQTT subscription. This confirms broker connectivity on the USB bench. Vehicle telemetry and stale-data behavior remain unverified.
