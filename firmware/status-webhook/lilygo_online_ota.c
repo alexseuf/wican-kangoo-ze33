@@ -236,7 +236,10 @@ static esp_err_t install_local(httpd_req_t *req, release_t *r) {
         !version_number(desc.version, &candidate)) {
         err = ESP_ERR_INVALID_VERSION; goto done;
     }
-    snprintf(r->version, sizeof(r->version), "%s", desc.version);
+    // version_number has already checked the NUL and length. Format the
+    // validated numeric version, avoiding an unbounded copy from image metadata.
+    snprintf(r->version, sizeof(r->version), "v%u.%02u",
+             (unsigned)(candidate / 100), (unsigned)(candidate % 100));
     if (!newer(r)) { err = ESP_ERR_INVALID_VERSION; goto done; }
     // Image version and target checked before erasing the inactive slot.
     if (!passive()) { err = ESP_ERR_INVALID_STATE; goto done; }

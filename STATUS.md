@@ -131,3 +131,6 @@ Both online and local paths share status.busy, ESP-IDF OTA slots and deferred bo
 
 - Ran the saved SoC-only profile with cyclic AutoPID and MQTT enabled at the stationary vehicle. One request had decoded by 13 seconds, two by 22 seconds, and three by 33 seconds uptime. Three driver-accepted transmissions and three matching ECU responses delivered a final SoC of 61.28 percent. No TX rejection, TX failure, TWAI bus error or latched fault. The cumulative RX missed and overrun counters were unchanged at 997 and 2 across the active samples. Local SoC was verified over HTTP; broker delivery was not measured.
 - HTTP was temporarily unavailable after the configuration reboot. Stopped the test after the third response, verified silent/SLCAN on v0.09, and confirmed the saved profile was unchanged.
+
+
+- v0.10 CI 49026802348: browser SHA256 and profile tests passed, firmware compile failed on -Werror=format-truncation in local image version copy. Fixed by formatting the validated numeric version; no validation weakened. Cache restored from v0.09. New CI pending; no release or hardware installation.
