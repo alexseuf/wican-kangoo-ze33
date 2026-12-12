@@ -1,0 +1,9 @@
+# Agent instructions
+
+Read STATUS.md, TODO.md and hardware/README.md first. Work in small, reviewable commits and record actual results with commit, toolchain version and test logs. Do not claim a build, hardware or vehicle test passed without evidence. Preserve upstream license and notices.
+
+Safety: default to disconnected bench testing and CAN listen-only (no ACK, no application TX). No active vehicle testing without confirmed board revision, verified wiring, termination, power and explicit operator approval for that phase. No ECU coding, resets, security access, writes, actuator commands, or driving tests. For later approved diagnostic polling, allowlist read-only services/ECUs; stop on errors, unexpected bus activity, stale responses, or charging end. Do not keep vehicle ECUs awake after charging.
+
+Public repository: never commit credentials, private network settings, VIN, registration, unredacted vehicle traces or personal data. Store raw captures locally and publish only sanitized summaries. Disable or restrict remote command interfaces before vehicle use.
+
+Before closing a work package, update STATUS.md and TODO.md with evidence and blockers. Do not invent GPIO assignments, sensor formulas or protocol results.

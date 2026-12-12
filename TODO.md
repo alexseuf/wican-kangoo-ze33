@@ -1,0 +1,14 @@
+# Work packages
+
+- [x] AP00: repository and initial documentation.
+- [ ] AP01: audit pinned upstream target, ESP-IDF version, SDK configuration, ADC/sleep, GPIO, storage, BLE and LED dependencies.
+- [ ] AP02: identify actual T-CAN485 revision, confirm USB power and CAN enable logic, termination and flash size.
+- [ ] AP03: build standalone passive diagnostic; verify on isolated bench CAN bus.
+- [ ] AP04: port WiCAN to ESP32 with explicit board variant; disable unsupported voltage sensing, sleep and LEDs until implemented.
+- [ ] AP05: CI build, flash manifest, artifact checksums and bench WLAN tests.
+- [ ] AP06: MQTT and stale data handling on bench.
+- [ ] AP07: operator-approved passive capture on stationary vehicle.
+- [ ] AP08: operator-approved official Kangoo read-only profile test.
+- [ ] AP09: evaluate Zoe cell requests and response layout; validate all cell values, min/max/delta, sum vs pack voltage.
+- [ ] AP10: Home Assistant MQTT entities and dashboard.
+- [ ] AP11: verify end-of-charge behavior and 12 V power budget before unattended use.
