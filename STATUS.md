@@ -145,3 +145,9 @@ Both online and local paths share status.busy, ESP-IDF OTA slots and deferred bo
 
 - Installed and verified the nine-value Kangoo profile on the v0.09 adapter, omitting HV_V. Backed up the prior profile locally and kept the adapter configured to start in silent/SLCAN. Added the OBD-Messwerte view to the existing Kangoo Z.E. 33 dashboard and verified all nine tile entity IDs from HA readback.
 - In one bounded stationary integration run with cyclic polling and MQTT disabled and the existing webhook enabled, v0.09 recorded nine sends and nine matching responses. HA changed from nine unknown states to nine numeric states. Restored silent/SLCAN after the run and confirmed the selected profile persisted. No unattended polling or firmware change. Raw values and local settings were not committed.
+
+
+## Automatic GitHub release publication (operator decision)
+Successful CI on lilygo-wican-port now automatically triggers the default-branch Publish verified LILYGO OTA release workflow. The manual workflow remains as a recovery path. Only exact same-repository branch builds with all jobs successful are eligible. Verify manifest, SHA256, ESP32 image header, LILYGO project identity, version and partition size. Publish both wican-lilygo-ota.bin and wican-lilygo-update.json as immutable latest release, never replace an existing version or promote an older version. Increment PROJECT_VER for every changed firmware release. CI success does not imply hardware, OTA or vehicle acceptance; release notes state this. This supersedes previous manual publication approval, not the requirement for disconnected testing or explicit manual installation. No automatic device installation or CAN changes. Bootstrap existing successful v0.10 run 49027496623 through the workflow push on main.
+
+v0.10 run 49027496623 verified successful, artifact 16639177515. Release workflow bootstrap configured; publication not yet verified.

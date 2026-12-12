@@ -34,3 +34,5 @@
   - [x] Query the ten official Kangoo profile PIDs on v0.09 in a single bounded sweep. Nine values available; verify the raw HV_V response and upstream range handling before treating the missing voltage as a fault.
   - [x] Persist the nine-value profile and verify webhook delivery and the OBD-Messwerte dashboard view in Home Assistant.
   - [ ] Identify and validate an operating-state interlock and automatic stop before enabling unattended PID polling.
+
+- [ ] AP22: automatic GitHub OTA publication; verify initial v0.10 release and both assets, confirm next successful CI automatically publishes a new immutable version, failed builds never publish, device install remains manual. Runtime acceptance separate.
