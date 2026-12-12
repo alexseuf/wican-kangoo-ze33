@@ -36,18 +36,20 @@ index d7f0657..4f3fc59 100644
      set(HW_VER "${WICAN_PRO_STR}")
  elseif (HARDWARE_VER EQUAL ${WICAN_USB_V100})
 diff --git a/main/CMakeLists.txt b/main/CMakeLists.txt
-index 30622b7..7af8215 100644
+index 30622b7..aff9623 100644
 --- a/main/CMakeLists.txt
 +++ b/main/CMakeLists.txt
-@@ -2,6 +2,12 @@
+@@ -2,6 +2,14 @@
  # for more information about component CMakeLists.txt files.
  set(srcs "main.c" "comm_server.c" "config_server.c" "realdash.c" "slcan.c" "can.c" "ble.c" "wifi_network.c" "gvret.c" "wc_uart.c" "elm327.c" "mqtt.c" "sleep_mode.c" "autopid.c" "expression_parser.c" "wc_mdns.c" "wc_timer.c" "dev_status.c")
  set(requires   esp_timer esp_wifi nvs_flash fatfs vfs driver esp-tls esp_adc esp_eth log app_update esp_http_server bt spiffs freertos mqtt json debug_logs ha_webhooks filesystem)
 +if(HARDWARE_VER EQUAL WICAN_LILYGO)
 +    list(REMOVE_ITEM srcs "sleep_mode.c")
 +    list(APPEND srcs "lilygo_voltage.c" "lilygo_status.c")
-+    list(APPEND requires status_rgb)
 +    list(REMOVE_ITEM requires esp_adc)
++endif()
++if(EXISTS "../components/status_rgb/CMakeLists.txt")
++    list(APPEND requires status_rgb)
 +endif()
  idf_component_register(
      SRCS "hw_config.c" "wc_timer.c" "autopid.c" "ftp.c" "" "${srcs}"        # list the source files of this component
