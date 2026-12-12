@@ -20,6 +20,25 @@ int main(void){
     for(unsigned g=0;g<2;g++){
         unsigned count=g?34:62;uint8_t pid=g?0x42:0x41;size_t n=build(d,pid,count);
         assert(lbc_response_valid(d,n,pid));
+        lbc_wire_t wire={0};
+        size_t remaining=2+count*2-6;
+        for(size_t i=0;i<n/8;i++){
+            unsigned dlc=i==0?8:(remaining>=7?8:remaining+1);
+            assert(lbc_wire_accept(&wire,d+i*8,dlc,pid));
+            if(i) remaining-=remaining>=7?7:remaining;
+        }
+        assert(wire.remaining==0 && !strcmp(wire.reason,"complete"));
+        assert(wire.last_dlc==2);
+        assert(lbc_response_valid(d,n,pid));
+        wire=(lbc_wire_t){0};
+        assert(lbc_wire_accept(&wire,d,8,pid));
+        assert(!lbc_wire_accept(&wire,d+8,7,pid));
+        assert(!strcmp(wire.reason,"truncated_frame"));
+        wire=(lbc_wire_t){0};
+        assert(lbc_wire_accept(&wire,d,8,pid));
+        d[8]^=1;
+        assert(!lbc_wire_accept(&wire,d+8,8,pid));
+        d[8]^=1;
         for(unsigned i=0;i<count;i++)assert(lbc_cell_mv(d,i)==3650+i);
         assert(!lbc_response_valid(d,n-8,pid));
         assert(!lbc_response_valid(d,n,pid==0x41?0x42:0x41));

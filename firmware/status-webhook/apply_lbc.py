@@ -33,15 +33,33 @@ edit("main/can.c",'''    if (message->extd || message->rtr || message->identifie
         !(evc_read || lbc_read || flow))
         return diag_send_result(ESP_ERR_NOT_SUPPORTED, "frame_not_allowlisted");''')
 edit("main/can.c","    if (message->data[0] == 3) {","    if (evc_read || lbc_read) {\n        request_id=message->identifier;")
+edit("main/elm327.c",'#include "lilygo_can_diag.h"','#include "lilygo_can_diag.h"\n#include "kangoo_lbc.h"')
+edit("main/elm327.c","\tuint8_t number_of_rsp = 0;","""\tuint8_t number_of_rsp = 0;
+    lbc_wire_t lbc_wire={0};
+    bool lbc_request=txframe.identifier==0x79B;""")
 edit("main/elm327.c","""\t\t\tif(elm327_should_receive(&rx_frame))
 \t\t\t{""","""\t\t\tif(elm327_should_receive(&rx_frame))
 \t\t\t{
-                if (txframe.identifier==0x79B &&
-                    (rx_frame.identifier!=0x7BB || rx_frame.extd || rx_frame.rtr ||
-                     rx_frame.data_length_code!=8)) {
-                    rsp_found=0;
-                    break;
+                if (lbc_request) {
+                    if (rx_frame.identifier!=0x7BB || rx_frame.extd || rx_frame.rtr) {
+                        lbc_wire.reason="unexpected_header";
+                        rsp_found=0;
+                        break;
+                    }
+                    if (!lbc_wire_accept(&lbc_wire,rx_frame.data,rx_frame.data_length_code,txframe.data[2])) {
+                        rsp_found=0;
+                        break;
+                    }
                 }""")
+edit("main/elm327.c","    if (!lilygo_diag_request_ok()) {","""    if (lbc_request) {
+        lilygo_lbc_wire_result(txframe.data[2],&lbc_wire);
+        if (!lbc_wire.frames || lbc_wire.remaining ||
+            !lbc_wire.reason || strcmp(lbc_wire.reason,"complete")) rsp_found=0;
+    }
+    if (!lilygo_diag_request_ok()) {""")
+edit("main/config_server.c","    lilygo_diag_json(root);","""    lilygo_diag_json(root);
+    extern void lilygo_lbc_diag_json(cJSON *root);
+    lilygo_lbc_diag_json(root);""")
 edit("main/autopid.c",'#include "lilygo_can_diag.h"','#include "lilygo_can_diag.h"\n#include "kangoo_lbc.h"')
 edit("main/autopid.c","static uint32_t autopid_values_count = 0;","static uint32_t autopid_values_count = 0;\nstatic int64_t lbc_last_group[3], lbc_snapshot_group[3];\nstatic bool lbc_value_fresh(const char *name);\nstatic bool lbc_add_summary(cJSON *root);\nstatic void lbc_summary_metadata(cJSON *root);")
 edit("main/autopid.c","                parse_elm327_response(auto_pid_buf, &response);","                memset(response.data,0,sizeof(response.data));\n                parse_elm327_response(auto_pid_buf, &response);")

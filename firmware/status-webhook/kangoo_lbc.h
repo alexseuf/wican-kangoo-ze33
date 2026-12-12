@@ -13,12 +13,45 @@ static inline size_t lbc_offset(size_t payload_offset) {
     return payload_offset < 6 ? payload_offset+2 :
            8+((payload_offset-6)/7)*8+1+(payload_offset-6)%7;
 }
+/* Preserve native padded ELM327 representation. Accept a short final
+ * consecutive frame only when all declared payload bytes are present. */
+typedef struct {
+    size_t declared, remaining, frames;
+    unsigned last_dlc;
+    const char *reason;
+} lbc_wire_t;
+static inline bool lbc_length_valid(uint8_t pid,size_t len) {
+    return (pid==0x41 && len==126) || (pid==0x42 && len==70) ||
+           (pid==0x04 && len>=14 && len<=128);
+}
+static inline bool lbc_wire_accept(lbc_wire_t *s,uint8_t d[8],unsigned dlc,uint8_t pid) {
+    s->last_dlc=dlc;
+    if(dlc<2 || dlc>8) {s->reason="invalid_dlc";return false;}
+    if(!s->frames) {
+        s->declared=((size_t)(d[0]&15)<<8)|d[1];
+        if(dlc!=8 || (d[0]&0xf0)!=0x10 || d[2]!=0x61 || d[3]!=pid) {
+            s->reason="first_frame_header";return false;
+        }
+        if(!lbc_length_valid(pid,s->declared)) {s->reason="declared_length";return false;}
+        s->remaining=s->declared-6;
+    } else {
+        if(!s->remaining || d[0]!=(0x20|(s->frames&15))) {
+            s->reason="sequence_or_extra_frame";return false;
+        }
+        size_t needed=s->remaining>7?7:s->remaining;
+        if(dlc<needed+1) {s->reason="truncated_frame";return false;}
+        for(unsigned i=dlc;i<8;i++) d[i]=0;
+        s->remaining-=needed;
+    }
+    ++s->frames;
+    s->reason=s->remaining?"incomplete":"complete";
+    return true;
+}
+void lilygo_lbc_wire_result(uint8_t pid,const lbc_wire_t *wire);
 static inline bool lbc_response_valid(const uint8_t *d, size_t n, uint8_t pid) {
     if (!d || n<8 || (d[0]&0xf0)!=0x10 || d[2]!=0x61 || d[3]!=pid) return false;
     size_t len=((size_t)(d[0]&15)<<8)|d[1];
-    if ((pid==0x41 && len!=126) || (pid==0x42 && len!=70) ||
-        (pid==0x04 && (len<14 || len>128))) return false;
-    if (pid!=0x41 && pid!=0x42 && pid!=0x04) return false;
+    if (!lbc_length_valid(pid,len)) return false;
     size_t frames=1+(len-6+6)/7;
     if(n!=frames*8) return false;
     for(size_t i=1;i<frames;i++) if(d[i*8]!=(0x20|(i&15))) return false;
