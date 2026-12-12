@@ -29,12 +29,32 @@ jobs:
           cd "$upstream"
           idf.py -B "$root/build-lilygo" -DIDF_TARGET=esp32 -DHARDWARE_VER=5 \
             -DSDKCONFIG=sdkconfig.lilygo -DSDKCONFIG_DEFAULTS=sdkconfig.lilygo.defaults build
+      - name: Package exact flash manifest outputs
+        shell: bash
+        run: |
+          cd build-lilygo
+          python3 - <<'PY'
+          import hashlib
+          import json
+          import pathlib
+          import shutil
+
+          root = pathlib.Path.cwd()
+          output = root / 'flash-package'
+          manifest = json.loads((root / 'flasher_args.json').read_text())
+          assert manifest['extra_esptool_args']['chip'] == 'esp32'
+          assert manifest['flash_settings']['flash_size'] == '4MB'
+          for rel in [*manifest['flash_files'].values(), 'flasher_args.json', 'flash_args']:
+              dest = output / rel
+              dest.parent.mkdir(parents=True, exist_ok=True)
+              shutil.copy2(root / rel, dest)
+          (output / 'SHA256SUMS').write_text(''.join(
+              f'{hashlib.sha256(path.read_bytes()).hexdigest()}  {path.relative_to(output).as_posix()}\n'
+              for path in sorted(output.rglob('*')) if path.is_file()
+          ))
+          PY
       - uses: actions/upload-artifact@v4
         with:
           name: wican-lilygo-bench
-          path: |
-            build-lilygo/*lilygo*.bin
-            build-lilygo/bootloader/bootloader.bin
-            build-lilygo/partition_table/partition-table.bin
-            build-lilygo/flasher_args.json
+          path: build-lilygo/flash-package/
           if-no-files-found: error
