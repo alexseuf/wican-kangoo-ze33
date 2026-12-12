@@ -13,3 +13,6 @@ Port original WiCAN to the LILYGO PCB: preserve original CAN, ELM327, ISO-TP, Au
 
 ## Firmware delivery (operator requirement)
 After every successful firmware build, retrieve the exact OTA application binary from the corresponding CI artifact, verify its SHA256 against SHA256SUMS, and provide a direct download link to the individual versioned .bin file (not only the ZIP or CI page). Clearly distinguish the OTA application binary from bootloader/partition files. If extraction or verification is unavailable, state that explicitly; never invent a download link.
+
+## Test progression (operator decision, 2026-12-12)
+The operator reports the prior isolated CAN bench test completed. Do not repeat an unchanged test solely by habit. Distinguish previous evidence from validation of new changes. Subsequent explicitly approved stationary vehicle diagnosis starts with the existing read-only SOC-only profile and existing safety conditions. No driving or unattended tests; disconnect on faults. Prioritize original communication; no separate test firmware or unrelated modifications.
