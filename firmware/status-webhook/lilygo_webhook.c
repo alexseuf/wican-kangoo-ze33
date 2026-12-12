@@ -1,0 +1,164 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// LILYGO status-only HA push. No CAN calls, no AutoPID initialization.
+#include "freertos/FreeRTOS.h"
+#include "freertos/task.h"
+#include "esp_log.h"
+#include "esp_timer.h"
+#include "esp_http_client.h"
+#include "esp_crt_bundle.h"
+#include "esp_netif_sntp.h"
+#include "sdkconfig.h"
+#include "cJSON.h"
+#include "config_server.h"
+#include "ha_webhooks.h"
+#include "wifi_network.h"
+#include <stdlib.h>
+#include <stdio.h>
+#include <string.h>
+#include <time.h>
+
+static void utc_now(char *out, size_t size)
+{
+    time_t now = time(NULL);
+    struct tm tm;
+    if (now < 1700000000 || !gmtime_r(&now, &tm)) {
+        out[0] = '\0';
+        return;
+    }
+    strftime(out, size, "%Y-%m-%dT%H:%M:%SZ", &tm);
+}
+
+static char *make_body(void)
+{
+    char *raw = config_server_get_status_json(true);
+    cJSON *all = raw ? cJSON_Parse(raw) : NULL;
+    free(raw);
+    cJSON *root = cJSON_CreateObject();
+    cJSON *status = cJSON_CreateObject();
+    if (!all || !root || !status) {
+        cJSON_Delete(all);
+        cJSON_Delete(root);
+        cJSON_Delete(status);
+        return NULL;
+    }
+    static const char *keys[] = {
+        "wifi_mode", "sta_status", "sta_connected", "ble_status", "batt_voltage",
+        "uptime", "fw_version", "hw_version", "git_version", "upstream_git_version",
+        "build_date", "build_time", "ota_slot", "device_id", "mdns",
+        "can_mode", "can_datarate", "protocol", "timestamp"
+    };
+    for (size_t i = 0; i < sizeof(keys) / sizeof(keys[0]); ++i) {
+        const cJSON *item = cJSON_GetObjectItemCaseSensitive(all, keys[i]);
+        if (item) {
+            cJSON *copy = cJSON_Duplicate(item, true);
+            if (copy && !cJSON_AddItemToObject(status, keys[i], copy))
+                cJSON_Delete(copy);
+        }
+    }
+    cJSON_Delete(all);
+    cJSON_AddBoolToObject(status, "autopid_enabled", false);
+    cJSON_AddStringToObject(status, "ecu_status", "offline");
+    cJSON_AddNumberToObject(status, "uptime_sec", (double)(esp_timer_get_time() / 1000000));
+    if (!cJSON_AddItemToObject(root, "status", status)) {
+        cJSON_Delete(status);
+        cJSON_Delete(root);
+        return NULL;
+    }
+    // No PID values before validated live measurements are available.
+    char *body = cJSON_PrintUnformatted(root);
+    cJSON_Delete(root);
+    return body;
+}
+
+static esp_err_t post_status(const char *url, const char *body, int *http_status)
+{
+    *http_status = -1;
+    const bool https = strncmp(url, "https://", 8) == 0;
+    if (!https && strncmp(url, "http://", 7) != 0)
+        return ESP_ERR_INVALID_ARG;
+    esp_http_client_config_t config = {
+        .url = url,
+        .method = HTTP_METHOD_POST,
+        .timeout_ms = 5000,
+        .disable_auto_redirect = true,
+    };
+    if (https) {
+#if CONFIG_MBEDTLS_CERTIFICATE_BUNDLE
+        // Never skip certificate or hostname validation. No HTTP downgrade.
+        config.crt_bundle_attach = esp_crt_bundle_attach;
+        static bool sntp_started;
+        if (time(NULL) < 1700000000) {
+            if (!sntp_started) {
+                esp_sntp_config_t ntp = ESP_NETIF_SNTP_DEFAULT_CONFIG("pool.ntp.org");
+                if (esp_netif_sntp_init(&ntp) == ESP_OK)
+                    sntp_started = true;
+            }
+            return ESP_ERR_INVALID_STATE;
+        }
+#else
+        return ESP_ERR_NOT_SUPPORTED;
+#endif
+    }
+    esp_http_client_handle_t client = esp_http_client_init(&config);
+    if (!client)
+        return ESP_ERR_NO_MEM;
+    esp_err_t result = esp_http_client_set_header(client, "Content-Type", "application/json");
+    if (result == ESP_OK)
+        result = esp_http_client_set_post_field(client, body, strlen(body));
+    if (result == ESP_OK)
+        result = esp_http_client_perform(client);
+    if (result == ESP_OK)
+        *http_status = esp_http_client_get_status_code(client);
+    esp_http_client_cleanup(client);
+    return result;
+}
+
+static void status_webhook_task(void *arg)
+{
+    (void)arg;
+    int64_t last_post = -1;
+    for (;;) {
+        ha_webhook_config_t cfg = {0};
+        if (config_server_get_webhook_en() && wifi_network_is_connected() &&
+            ha_webhooks_get_config(&cfg) == ESP_OK && cfg.enabled && cfg.url[0]) {
+            int interval = cfg.interval > 0 ? cfg.interval : 15;
+            if (interval > 3600) interval = 3600;
+            int64_t now = esp_timer_get_time();
+            if (last_post < 0 || now - last_post >= (int64_t)interval * 1000000) {
+                last_post = now;
+                char *body = make_body();
+                int code = -1;
+                esp_err_t err = body ? post_status(cfg.url, body, &code) : ESP_ERR_NO_MEM;
+                free(body);
+                // Keep a registration changed during the network operation intact.
+                ha_webhook_config_t current = {0};
+                if (ha_webhooks_get_config(&current) == ESP_OK &&
+                    current.enabled == cfg.enabled && current.interval == cfg.interval &&
+                    strcmp(current.url, cfg.url) == 0) {
+                    if (err == ESP_OK && code >= 200 && code < 300) {
+                        ++current.success_count;
+                        current.retries = 0;
+                        strlcpy(current.status, "ok", sizeof(current.status));
+                        utc_now(current.last_post, sizeof(current.last_post));
+                        current.last_error[0] = current.last_error_time[0] = '\0';
+                    } else {
+                        ++current.fail_count;
+                        ++current.retries;
+                        strlcpy(current.status, "failed", sizeof(current.status));
+                        utc_now(current.last_error_time, sizeof(current.last_error_time));
+                        snprintf(current.last_error, sizeof(current.last_error),
+                                 "%s; HTTP %d", esp_err_to_name(err), code);
+                    }
+                    (void)ha_webhooks_update_cache(&current);
+                }
+            }
+        }
+        vTaskDelay(pdMS_TO_TICKS(1000));
+    }
+}
+
+void lilygo_webhook_start(void)
+{
+    if (xTaskCreate(status_webhook_task, "lilygo_ha", 7168, NULL, 3, NULL) != pdPASS)
+        ESP_LOGE("LILYGO_HA", "Cannot start status webhook task");
+}

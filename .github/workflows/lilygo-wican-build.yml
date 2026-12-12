@@ -3,6 +3,7 @@ on:
   push:
     paths:
       - 'firmware/lilygo-wican.patch'
+      - 'firmware/status-webhook/**'
       - 'diagnostics/passive_can/components/status_rgb/**'
       - '.github/workflows/lilygo-wican-build.yml'
   workflow_dispatch:
@@ -26,8 +27,9 @@ jobs:
           git -C "$upstream" checkout --detach FETCH_HEAD
           git -C "$upstream" apply "$root/firmware/lilygo-wican.patch"
           cp -R diagnostics/passive_can/components/status_rgb "$upstream/components/"
+          python3 "$root/firmware/status-webhook/apply.py" "$upstream"
           cd "$upstream"
-          idf.py -B "$root/build-lilygo" -DIDF_TARGET=esp32 -DHARDWARE_VER=5 \
+          idf.py -B "$root/build-lilygo" -DIDF_TARGET=esp32 -DHARDWARE_VER=5 -DLILYGO_PORT_SHA="$GITHUB_SHA" \
             -DSDKCONFIG=sdkconfig.lilygo -DSDKCONFIG_DEFAULTS=sdkconfig.lilygo.defaults build
       - name: Package exact flash manifest outputs
         shell: bash
