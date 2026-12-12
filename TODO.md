@@ -20,3 +20,5 @@
 - [x] Identify the incomplete v0.08 OTA image, recover v0.08 via USB in ota_1, preserve ota_0 and data sectors, and sample HTTP, uptime and CAN diagnostics offline.
 - [ ] Investigate intermittent HTTP connection resets and isolate Wi-Fi, AP and transfer failures with the adapter disconnected. Determine the interruption mechanism before commissioning a new build.
 - [ ] Review the isolated CAN error counters and normal-mode retry behavior before any separately approved stationary read-only vehicle test.
+
+- [ ] AP18 (priority): Follow docs/ota-diagnosis.md; investigate incomplete OTA transfer and intermittent HTTP resets, verify installed rollback support and slot states, measure internal heap/fragmentation, review abort/timeout/multipart/confirmation handling. Correct only verified OTA defects if needed; keep CAN functionality unchanged. Next necessary build: persistent ccache, compare timings, retain SHA256 and debug symbols.
