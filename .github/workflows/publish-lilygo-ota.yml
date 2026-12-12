@@ -4,11 +4,6 @@ on:
     workflows: ["WiCAN LILYGO ESP32"]
     types: [completed]
     branches: [lilygo-wican-port]
-  # One-time bootstrap: publish the already successful v0.10 build when
-  # this automation is first committed. Manual rerun remains available.
-  push:
-    branches: [main]
-    paths: ['.github/workflows/publish-lilygo-ota.yml']
   workflow_dispatch:
     inputs:
       run_id:
@@ -28,7 +23,7 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
-      RUN_ID: ${{ github.event.workflow_run.id || inputs.run_id || '49027496623' }}
+      RUN_ID: ${{ github.event.workflow_run.id || inputs.run_id }}
     steps:
       - name: Verify source run and download exact firmware assets
         run: |
@@ -93,7 +88,12 @@ jobs:
             echo "Newer release already exists; skipping stale build."
             exit 0
           fi
-          assets=(release/wican-lilygo-ota.bin release/wican-lilygo-update.json)
+          # Keep the fixed OTA asset for existing devices. The manual-download
+          # alias uses the version already verified against the app header.
+          versioned_bin="release/wican-lilygo-$version.bin"
+          cp -- release/wican-lilygo-ota.bin "$versioned_bin"
+          cmp -- release/wican-lilygo-ota.bin "$versioned_bin"
+          assets=(release/wican-lilygo-ota.bin "$versioned_bin" release/wican-lilygo-update.json)
           for profile in release/kangoo-ze33-v011-car-data.json release/kangoo-ze33-v012-cells.json; do
             if [[ -f "$profile" ]]; then assets+=("$profile"); fi
           done
