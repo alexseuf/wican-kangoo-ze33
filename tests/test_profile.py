@@ -55,6 +55,8 @@ class CellsProfileTest(unittest.TestCase):
                 self.assertEqual(param["expression"],expr)
                 self.assertEqual(param["period"],"60000")
         self.assertEqual([x["expression"] for x in groups["2104"]["parameters"]],["B6","B10","B13","B17"])
+        self.assertEqual(groups["2233F6"]["parameters"][0]["expression"],"B4-40")
+        self.assertEqual(groups["2233F6"]["parameters"][0]["min"],"-39")
 
 if __name__ == "__main__":
     unittest.main()

@@ -43,7 +43,7 @@ edit("main/elm327.c","""\t\t\tif(elm327_should_receive(&rx_frame))
                     break;
                 }""")
 edit("main/autopid.c",'#include "lilygo_can_diag.h"','#include "lilygo_can_diag.h"\n#include "kangoo_lbc.h"')
-edit("main/autopid.c","static uint32_t autopid_values_count = 0;","static uint32_t autopid_values_count = 0;\nstatic int64_t lbc_last_group[2], lbc_snapshot_group[2];\nstatic bool lbc_add_summary(cJSON *root);\nstatic void lbc_summary_metadata(cJSON *root);")
+edit("main/autopid.c","static uint32_t autopid_values_count = 0;","static uint32_t autopid_values_count = 0;\nstatic int64_t lbc_last_group[3], lbc_snapshot_group[3];\nstatic bool lbc_value_fresh(const char *name);\nstatic bool lbc_add_summary(cJSON *root);\nstatic void lbc_summary_metadata(cJSON *root);")
 edit("main/autopid.c","                parse_elm327_response(auto_pid_buf, &response);","                memset(response.data,0,sizeof(response.data));\n                parse_elm327_response(auto_pid_buf, &response);")
 edit("main/autopid.c",'''        char* formatted = formatNumberPrecision(item->valuedouble);
         item->valuedouble = atof(formatted);''','''        if (item->string && !strncmp(item->string,"HV_C_V_",7))
@@ -89,8 +89,13 @@ edit("main/autopid.c","                                curr_pid->parameters->per
                                 curr_pid->parameters->period = all_pids->cycle;
                                 curr_pid->parameters->timer = 0;
                                 curr_pid->parameters->value = FLT_MAX;""")
-edit("main/autopid.c","    xSemaphoreGive(autopid_values_mutex);\n    xSemaphoreGive(all_pids->mutex);","    lbc_snapshot_group[0]=lbc_last_group[0];\n    lbc_snapshot_group[1]=lbc_last_group[1];\n    xSemaphoreGive(autopid_values_mutex);\n    xSemaphoreGive(all_pids->mutex);")
+edit("main/autopid.c","    xSemaphoreGive(autopid_values_mutex);\n    xSemaphoreGive(all_pids->mutex);","    memcpy(lbc_snapshot_group,lbc_last_group,sizeof(lbc_snapshot_group));\n    xSemaphoreGive(autopid_values_mutex);\n    xSemaphoreGive(all_pids->mutex);")
 edit("main/autopid.c","            limitJsonDecimalPrecision(root);\n            json_str = cJSON_PrintUnformatted(root);","            lbc_add_summary(root);\n            limitJsonDecimalPrecision(root);\n            json_str = cJSON_PrintUnformatted(root);")
+edit("main/autopid.c","if (value->name && value->value != FLT_MAX) {","if (value->name && value->value != FLT_MAX && lbc_value_fresh(value->name)) {")
+edit("main/autopid.c",'''        DEBUG_LOGE(TAG, "Failed to create JSON object");
+        return NULL;''','''        DEBUG_LOGE(TAG, "Failed to create JSON object");
+        xSemaphoreGive(all_pids->mutex);
+        return NULL;''')
 edit("main/autopid.c","    response_str = cJSON_PrintUnformatted(parameters_object);","    lbc_summary_metadata(parameters_object);\n    response_str = cJSON_PrintUnformatted(parameters_object);")
 # The earlier diagnostics overlay inserts the owner initialization immediately
 # after the opening brace, which is preserved here.
@@ -98,8 +103,10 @@ edit("main/autopid.c","static void autopid_task(void *pvParameters)\n{",(overlay
 edit("main/autopid.c","""            // Loop through parameters
             for(uint32_t p = 0; p < curr_pid->parameters_count; p++) ""","""            uint8_t group_pid=lbc_group_pid(curr_pid);
             if (group_pid) {
+                bool due=curr_pid->parameters && curr_pid->parameters_count &&
+                         wc_timer_is_expired(&curr_pid->parameters[0].timer);
                 lbc_eval_group(curr_pid,group_pid);
-                previous_pid_type=PID_MAX;
+                if (due) previous_pid_type=PID_MAX;
                 continue;
             }
             // Loop through parameters

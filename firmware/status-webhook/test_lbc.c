@@ -25,5 +25,8 @@ int main(void){
         assert(!lbc_response_valid(d,n,pid==0x41?0x42:0x41));
         d[8]^=1;assert(!lbc_response_valid(d,n,pid));
     }
+    size_t n=build(d,0x04,6);
+    assert(lbc_response_valid(d,n,0x04));
+    d[2]=0x7f; assert(!lbc_response_valid(d,n,0x04));
     return 0;
 }

@@ -49,3 +49,7 @@
 - [ ] AP25: validate experimental LBC profile, synthetic native response checks, offline memory, scoped read-only gate and full stationary response; validate cell sum vs pack voltage, temperatures, freshness and HA mapping; inverter formula remains open. See docs/kangoo-lbc.md.
 - [x] Verify corrected HV_V at the vehicle and its HA reading; corrected profile running cyclically.
 - [ ] Correct stale HV_AV unit/class metadata in the existing HA entity while preserving its recorded history.
+
+
+### v0.12 completion before publication
+OVMS Kangoo EVC decoder case 0x33F6 explicitly subtracts 40 from CAN_BYTE(0) and skips raw zero. Added INVERTER_TEMP PID 2233F6, B4-40, min -39 rejects raw 0, max 215 follows byte encoding; 60s. The four LBC temperature values remain provisional raw OVMS mapping. Individual LBC values now expire at 75s in the HTTP/webhook snapshot even if polling stops, in addition to immediate invalidation on failed group. Summary requires both complete fresh groups. Live HA dashboard not installed, entity IDs are anticipated. Initial build 49031895352 superseded before release; new build with same unpublished v0.12 is the intended release. No vehicle requests made.

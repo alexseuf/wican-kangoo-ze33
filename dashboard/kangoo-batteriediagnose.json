@@ -118,6 +118,15 @@
             "columns": 6,
             "rows": 1
           }
+        },
+        {
+          "type": "tile",
+          "entity": "sensor.wican_device_inverter_temp",
+          "name": "Wechselrichtertemperatur",
+          "grid_options": {
+            "columns": 6,
+            "rows": 1
+          }
         }
       ]
     }

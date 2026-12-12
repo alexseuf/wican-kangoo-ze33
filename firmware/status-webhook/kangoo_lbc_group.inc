@@ -21,7 +21,8 @@ static bool lbc_eval_group(pid_data2_t *p, uint8_t pid) {
         param->value=FLT_MAX; param->failed=true;
         wc_timer_set(&param->timer,60000);
     }
-    if (pid!=0x04) lbc_last_group[pid-0x41]=0;
+    unsigned group_index=pid==0x04?2:pid-0x41;
+    lbc_last_group[group_index]=0;
     send_commands(p->init,2);
     twai_message_t tx_msg={0};
     lilygo_lbc_set_pid(pid);
@@ -61,10 +62,19 @@ static bool lbc_eval_group(pid_data2_t *p, uint8_t pid) {
         param->failed=false;
         publish_parameter_mqtt(param);
     }
-    if(pid!=0x04) lbc_last_group[pid-0x41]=esp_timer_get_time();
+    lbc_last_group[group_index]=esp_timer_get_time();
     lilygo_diag_stage("value_decoded");
     xEventGroupSetBits(xautopid_event_group, ECU_CONNECTED_BIT);
     return true;
+}
+static bool lbc_value_fresh(const char *name) {
+    unsigned n=0; int consumed=0; unsigned g;
+    if (sscanf(name,"HV_C_V_%u%n",&n,&consumed)==1 && !name[consumed] && n>=1 && n<=96)
+        g=n<=62?0:1;
+    else if (sscanf(name,"HV_T_%u%n",&n,&consumed)==1 && !name[consumed] && n>=1 && n<=4)
+        g=2;
+    else return true;
+    return lbc_snapshot_group[g] && esp_timer_get_time()-lbc_snapshot_group[g]<=75000000LL;
 }
 static bool lbc_add_summary(cJSON *root) {
     if(!root || !lbc_snapshot_group[0] || !lbc_snapshot_group[1]) return false;

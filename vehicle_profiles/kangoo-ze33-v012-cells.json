@@ -154,6 +154,22 @@
           "pid_init": "ATSH7E4;ATCRA7EC;ATFCSM0;"
         },
         {
+          "pid": "2233F6",
+          "pid_init": "ATSH7E4;ATCRA7EC;ATFCSM0;",
+          "parameters": [
+            {
+              "name": "INVERTER_TEMP",
+              "expression": "B4-40",
+              "unit": "°C",
+              "class": "temperature",
+              "min": "-39",
+              "max": "215",
+              "period": "60000",
+              "type": "Default"
+            }
+          ]
+        },
+        {
           "pid": "2141",
           "pid_init": "ATSH79B;ATFCSH79B;ATFCSD300000;ATFCSM1;ATCRA7BB;",
           "parameters": [
