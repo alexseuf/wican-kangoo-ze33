@@ -40,3 +40,7 @@ Successful CI on lilygo-wican-port now automatically triggers the default-branch
 
 ## v0.11 plan (operator request)
 Publish redirect-free latest.json on ota-manifest branch after exact latest release verification. Firmware uses raw.githubusercontent.com manifest, native ESP HTTPS OTA remains, diagnostics distinguish HTTP/TLS/heap/bytes and redirects. Include corrected Kangoo ten-value profile as optional release asset and preserve saved configuration; HV_V scale 0.5 per upstream PR #946, HV_AV kWh per PR #481, both pending vehicle-specific validation. No CAN transport changes or automatic device installation.
+
+
+## v0.12 optional LBC diagnostics
+Experimental, separately selectable Kangoo 96-cell profile using native ELM327 and AutoPID. See branch lilygo-wican-port docs/kangoo-lbc.md and AP25. CI-verified automatic publication includes optional cell profile asset. Initial development run 49031895352 is superseded by the completed scope including confirmed OVMS inverter formula and freshness handling; do not publish that run. Preserve existing profile, no automatic installation or vehicle activation; disconnected memory/transport validation and explicit stationary diagnostic approval first.

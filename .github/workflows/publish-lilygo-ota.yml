@@ -23,7 +23,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   publish:
-    if: github.repository == 'alexseuf/wican-kangoo-ze33' && (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success')
+    if: github.repository == 'alexseuf/wican-kangoo-ze33' && (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success') && (github.event_name != 'workflow_run' || github.event.workflow_run.id != 49031895352)
     runs-on: ubuntu-latest
     env:
       GH_TOKEN: ${{ github.token }}
@@ -94,9 +94,9 @@ jobs:
             exit 0
           fi
           assets=(release/wican-lilygo-ota.bin release/wican-lilygo-update.json)
-          if [[ -f release/kangoo-ze33-v011-car-data.json ]]; then
-            assets+=(release/kangoo-ze33-v011-car-data.json)
-          fi
+          for profile in release/kangoo-ze33-v011-car-data.json release/kangoo-ze33-v012-cells.json; do
+            if [[ -f "$profile" ]]; then assets+=("$profile"); fi
+          done
           gh release create "$tag" "${assets[@]}" --target "$sha" --title "WiCAN LILYGO $version" --notes "CI-verified build $RUN_ID; source commit $sha. Automatically published after successful build and automated tests. Hardware/vehicle/OTA acceptance is separate; install manually only with OBD disconnected, Silent/SLCAN and stable USB power." --draft
           gh release edit "$tag" --draft=false --latest
           gh release view "$tag" --json tagName,isDraft,url,assets
