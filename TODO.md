@@ -41,3 +41,4 @@
 
   - [x] Confirm public manifest fetch on PC and capture v0.09 /firmware after failure (see docs/online-ota.md).
   - [ ] Identify actual HTTP/TLS failure before selecting fix; do not infer heap exhaustion from low-water mark.
+- [ ] Correct the passive boot-health dependency on MQTT in a future tested increment, preserving native CAN behavior. Diagnose the GitHub version-check ESP_FAIL separately.
