@@ -17,10 +17,10 @@ jobs:
         include:
           - variant: passive
             bench: 'OFF'
-            artifact: wican-lilygo-passive-v003
+            artifact: wican-lilygo-passive-v004
           - variant: isolated-soc-bench
             bench: 'ON'
-            artifact: wican-lilygo-isolated-soc-bench-v003
+            artifact: wican-lilygo-isolated-soc-bench-v004
     runs-on: ubuntu-latest
     container: espressif/idf:v5.5.2
     steps:
@@ -43,9 +43,16 @@ jobs:
           git -C "$upstream" apply "$root/firmware/lilygo-wican.patch"
           cp -R diagnostics/passive_can/components/status_rgb "$upstream/components/"
           python3 "$root/firmware/status-webhook/apply.py" "$upstream"
+          python3 "$root/firmware/status-webhook/optimize_size.py" "$upstream"
           cd "$upstream"
           idf.py -B "$root/build-lilygo" -DIDF_TARGET=esp32 -DHARDWARE_VER=5 -DLILYGO_PORT_SHA="$GITHUB_SHA" -DLILYGO_SOC_BENCH="${{ matrix.bench }}" \
             -DSDKCONFIG=sdkconfig.lilygo -DSDKCONFIG_DEFAULTS=sdkconfig.lilygo.defaults build
+          grep -q "^# CONFIG_BT_ENABLED is not set" sdkconfig.lilygo
+          cp lilygo-size-report.txt "$root/build-lilygo/"
+          idf.py -B "$root/build-lilygo" size-components > "$root/build-lilygo/size-components.txt"
+          idf.py -B "$root/build-lilygo" size-files > "$root/build-lilygo/size-files.txt"
+          cat "$root/build-lilygo/lilygo-size-report.txt"
+          cat "$root/build-lilygo/size-components.txt"
       - name: Package exact flash manifest outputs
         shell: bash
         run: |
@@ -61,7 +68,7 @@ jobs:
           manifest = json.loads((root / 'flasher_args.json').read_text())
           assert manifest['extra_esptool_args']['chip'] == 'esp32'
           assert manifest['flash_settings']['flash_size'] == '4MB'
-          for rel in [*manifest['flash_files'].values(), 'flasher_args.json', 'flash_args']:
+          for rel in [*manifest['flash_files'].values(), 'flasher_args.json', 'flash_args', 'lilygo-size-report.txt', 'size-components.txt', 'size-files.txt']:
               dest = output / rel
               dest.parent.mkdir(parents=True, exist_ok=True)
               shutil.copy2(root / rel, dest)
