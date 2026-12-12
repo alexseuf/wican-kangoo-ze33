@@ -8,9 +8,10 @@
 </table>
 <div class="section-title">Manual update (local BIN)</div>
 <table class="form-table"><tr><td><input type="file" id="github_ota_file" accept=".bin" /></td><td><button type="button" class="system-button" id="github_ota_local" disabled>Upload &amp; Install</button></td></tr></table>
-<p>Disconnect from vehicle and select Silent / SLCAN before installing. Keep USB power connected. Updates are downloaded directly from GitHub over HTTPS.</p>
+<p>Disconnect from vehicle before installing. The software stops TWAI automatically; hardware isolation during reset is not yet verified. Keep USB power connected. No manual Silent / SLCAN setting required with v0.15 or later. If an update fails after maintenance begins, CAN remains blocked until a deliberate restart while disconnected. Updates are downloaded directly from GitHub over HTTPS.</p>
 <p><a href="/kangoo-profile.json" download>Kangoo Z.E. 33 corrected 10-value profile (JSON)</a> — optional import; existing profile is not overwritten. HV voltage and energy interpretation require vehicle verification.</p>
 <p><a href="/kangoo-cells.json" download>Experimental Kangoo 96-cell profile (JSON)</a> — only after disconnected validation and explicit stationary diagnostic approval. Existing profile remains unchanged.</p>
+<p>Continuous AutoPID: enable existing AutoPID polling only for a supervised stationary test, then restart. This version limits the session to 10 minutes and stops after 30 seconds without matching responses. No verified vehicle-awake detection; return polling to disabled after testing.</p>
 <details><summary>OTA Diagnostics</summary><pre id="github_ota_diag" style="white-space:pre-wrap"></pre></details>
 <script>
 (function(){
@@ -50,7 +51,7 @@
     $('local').onclick=function(){
         var file=$('file').files[0];
         if(!ready || localBusy || !file || file.size<1024 || file.size>1835008)return;
-        if(!confirm('Install '+file.name+'? Confirm OBD disconnected, Silent / SLCAN selected and USB power stable.'))return;
+        if(!confirm('Install '+file.name+'? Confirm OBD disconnected and USB power stable. CAN will stop automatically.'))return;
         localBusy=true; started=true; previous=$('current').textContent;
         clearTimeout(timer);
         $('check').disabled=true; $('install').disabled=true; $('file').disabled=true; localControls();
@@ -79,12 +80,12 @@
         var d=s.ota_diagnostics || {};
         var fields=[['HTTP status','http_status'],['Redirects (Location headers)','redirects'],['TLS error','tls_error'],['TLS verify flags','tls_verify_flags'],['TLS API result','tls_api_result'],['Heap before (bytes)','heap_before'],['Minimum sampled heap (bytes)','heap_min_sampled'],['Heap after (bytes)','heap_after'],['Minimum sampled largest block (bytes)','largest_block_min_sampled'],['Received bytes','received_bytes'],['Expected bytes','expected_bytes']];
         $('diag').textContent=fields.map(function(f){return f[0]+': '+(d[f[1]]===undefined?'-':d[f[1]]);}).join('\n')+'\nLast OTA error: '+s.error;
-        ready=s.initialized && s.passive && !s.busy;
+        ready=s.initialized && !s.maintenance_requested && !s.busy;
         localControls();
-        $('check').disabled=s.busy || !s.initialized;
-        $('install').disabled=s.busy || !s.initialized || !s.available || !s.passive;
+        $('check').disabled=s.busy || !s.initialized || s.maintenance_requested;
+        $('install').disabled=s.busy || !s.initialized || !s.available || s.maintenance_requested;
         $('install').onclick=function(){
-            if(confirm('Install '+s.latest+' from GitHub? Confirm OBD is disconnected, CAN is Silent / SLCAN and USB power remains connected.')){
+            if(confirm('Install '+s.latest+' from GitHub? Confirm OBD is disconnected and USB power remains connected. CAN will stop automatically.')){
                 started=true; previous=s.current;
                 githubOtaAction('install='+s.latest);
             }

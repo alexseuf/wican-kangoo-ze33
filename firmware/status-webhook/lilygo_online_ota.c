@@ -26,6 +26,7 @@
 #include "cJSON.h"
 #include "config_server.h"
 #include "lilygo_heap_diag.h"
+#include "lilygo_runtime.h"
 #define RELEASE_ROOT "https://github.com/alexseuf/wican-kangoo-ze33/releases/"
 #define MANIFEST_URL "https://raw.githubusercontent.com/alexseuf/wican-kangoo-ze33/ota-manifest/latest.json"
 #define ASSET "wican-lilygo-ota.bin"
@@ -51,8 +52,10 @@ static struct {
     esp_err_t error;
 } status = {.phase = "idle"};
 static bool passive(void) {
-    return config_server_get_can_mode() == CAN_SILENT &&
-           config_server_protocol() == SLCAN;
+    return lilygo_can_ota_stopped();
+}
+static esp_err_t prepare_maintenance(void) {
+    return lilygo_can_ota_prepare();
 }
 static bool version_number(const char *v, uint32_t *out) {
     unsigned major, minor;
@@ -373,10 +376,9 @@ esp_err_t lilygo_ota_upload(httpd_req_t *req) {
         httpd_req_get_hdr_value_str(req, "Content-Type", mime, sizeof(mime)) != ESP_OK ||
         strcmp(mime, "application/octet-stream") ||
         httpd_req_get_hdr_value_str(req, "X-Firmware-SHA256", sha, sizeof(sha)) != ESP_OK ||
-        strlen(sha) != 64 || strspn(sha, "0123456789abcdef") != 64 ||
-        !passive()) {
+        strlen(sha) != 64 || strspn(sha, "0123456789abcdef") != 64) {
         httpd_resp_set_hdr(req, "Connection", "close");
-        httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "Raw BIN, SHA256 and Silent / SLCAN required");
+        httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "Raw BIN and SHA256 required; disconnect OBD");
         return ESP_FAIL;
     }
     const esp_partition_t *p = esp_ota_get_next_update_partition(NULL);
@@ -385,7 +387,7 @@ esp_err_t lilygo_ota_upload(httpd_req_t *req) {
         return ESP_FAIL;
     }
     portENTER_CRITICAL(&lock);
-    bool allowed = status.initialized && !status.busy;
+    bool allowed = status.initialized && !status.busy && !lilygo_maintenance_requested();
     if (allowed) {
         status.busy = true; status.phase = "uploading";
         status.progress = 0; status.error = ESP_OK;
@@ -398,9 +400,13 @@ esp_err_t lilygo_ota_upload(httpd_req_t *req) {
     }
     release_t r = {0};
     memcpy(r.sha, sha, sizeof(r.sha));
-    diag_start(req->content_len);
-    esp_err_t err = install_local(req, &r);
-    diag_finish();
+    set_phase("quiescing_can",0,ESP_OK,false);
+    esp_err_t err=prepare_maintenance();
+    if(err==ESP_OK) {
+        diag_start(req->content_len);
+        err=install_local(req,&r);
+        diag_finish();
+    }
     if (err != ESP_OK) {
         set_phase("error", 0, err, true);
         httpd_resp_set_status(req, "400 Bad Request");
@@ -420,9 +426,13 @@ static void ota_task(void *arg) {
     release_t r = {0};
     if (install) {
         portENTER_CRITICAL(&lock); r = status.release; portEXIT_CRITICAL(&lock);
-        diag_start(r.size);
-        esp_err_t err = install_release(&r);
-        diag_finish();
+        set_phase("quiescing_can",0,ESP_OK,false);
+        esp_err_t err=prepare_maintenance();
+        if(err==ESP_OK) {
+            diag_start(r.size);
+            err=install_release(&r);
+            diag_finish();
+        }
         if (err == ESP_OK) {
             set_phase("rebooting", 100, ESP_OK, false);
             vTaskDelay(pdMS_TO_TICKS(1500));
@@ -454,7 +464,12 @@ static esp_err_t get_status(httpd_req_t *req) {
     cJSON_AddBoolToObject(j, "busy", s.busy);
     cJSON_AddBoolToObject(j, "initialized", s.initialized);
     cJSON_AddBoolToObject(j, "available", s.available);
-    cJSON_AddBoolToObject(j, "passive", passive());
+    cJSON_AddBoolToObject(j, "passive", passive() || (!lilygo_maintenance_requested() &&
+        config_server_get_can_mode()==CAN_SILENT && config_server_protocol()==SLCAN));
+    cJSON_AddBoolToObject(j,"maintenance_requested",lilygo_maintenance_requested());
+    cJSON_AddBoolToObject(j,"controller_stopped",passive());
+    cJSON_AddBoolToObject(j,"transceiver_isolation_verified",false);
+    cJSON_AddBoolToObject(j,"requires_obd_disconnect",true);
     cJSON_AddStringToObject(j, "error", esp_err_to_name(s.error));
     cJSON_AddNumberToObject(j, "free_heap", esp_get_free_heap_size());
     cJSON_AddNumberToObject(j, "min_heap", esp_get_minimum_free_heap_size());
@@ -500,10 +515,10 @@ static esp_err_t post_action(httpd_req_t *req) {
         httpd_req_get_url_query_str(req, query, sizeof(query)) != ESP_OK)
         return httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "Invalid OTA action");
     bool install = !strncmp(query, "install=", 8);
-    if ((!install && strcmp(query, "check")) || (install && !passive()))
-        return httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "Use Silent / SLCAN and disconnect vehicle");
+    if (!install && strcmp(query, "check"))
+        return httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "Invalid OTA action");
     portENTER_CRITICAL(&lock);
-    bool allowed = status.initialized && !status.busy && (!install ||
+    bool allowed = status.initialized && !status.busy && !lilygo_maintenance_requested() && (!install ||
         (status.available && !strcmp(query + 8, status.release.version)));
     if (allowed) {
         status.busy = true; status.phase = install ? "starting" : "checking";
@@ -563,6 +578,7 @@ static void confirm_boot(void *arg) {
         healthy = false;
     if (pending && !healthy && esp_ota_check_rollback_is_possible())
         esp_ota_mark_app_invalid_rollback_and_reboot();
+    if(healthy) lilygo_runtime_boot_ready();
     portENTER_CRITICAL(&lock); status.initialized = healthy; portEXIT_CRITICAL(&lock);
     if (!healthy) set_phase("boot_health_failed", 0, ESP_ERR_INVALID_STATE, true);
     vTaskDelete(NULL);

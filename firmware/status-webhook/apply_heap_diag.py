@@ -31,9 +31,20 @@ edit("main/autopid.c",'''    char* buffer = malloc(fsize + 1);
     cJSON* root = cJSON_Parse(buffer);
     lilygo_heap_sample(LILYGO_HEAP_PROFILE_PARSED);
     free(buffer);''')
-# Diagnostics only on explicit status request. The HA webhook uses
-# remove_sensitive_info=true and does not forward these fields.
-edit("main/config_server.c",'''    lilygo_lbc_diag_json(root);''','''    if (!remove_sensitive_info) {
+# Separate privacy filtering from diagnostic selection. Both status paths
+# remain redacted; only the direct HTTP read includes the larger diagnostics.
+edit("main/config_server.c", "static esp_err_t check_status_handler(httpd_req_t *req)",
+     "static char *lilygo_status_json(bool remove_sensitive_info, bool extended);\nstatic esp_err_t check_status_handler(httpd_req_t *req)")
+edit("main/config_server.c", "char *resp_str = config_server_get_status_json(true);",
+     "char *resp_str = lilygo_status_json(true, true);")
+edit("main/config_server.c", "char *config_server_get_status_json(bool remove_sensitive_info)\n{",
+     """char *config_server_get_status_json(bool remove_sensitive_info)
+{
+    return lilygo_status_json(remove_sensitive_info, false);
+}
+static char *lilygo_status_json(bool remove_sensitive_info, bool extended)
+{""")
+edit("main/config_server.c",'''    lilygo_lbc_diag_json(root);''','''    if (extended) {
         lilygo_lbc_diag_json(root);
         extern void lilygo_heap_json(cJSON *root);
         lilygo_heap_json(root);

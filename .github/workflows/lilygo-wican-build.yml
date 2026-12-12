@@ -29,6 +29,8 @@ jobs:
         run: |
           cc -std=c11 -Wall -Wextra -Werror firmware/status-webhook/test_status.c -o /tmp/test-status
           /tmp/test-status
+          cc -std=c11 -Wall -Wextra -Werror firmware/status-webhook/test_runtime.c -o /tmp/test-runtime
+          /tmp/test-runtime
           cc -std=c11 -Wall -Wextra -Werror firmware/status-webhook/test_lbc.c -o /tmp/test-lbc
           /tmp/test-lbc
       - name: Restore compiler cache
@@ -116,12 +118,12 @@ jobs:
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:
-          name: wican-lilygo-v014-cells
+          name: wican-lilygo-v015-cells
           path: build-lilygo/flash-package/
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:
-          name: wican-lilygo-v014-debug-symbols
+          name: wican-lilygo-v015-debug-symbols
           path: |
             build-lilygo/*.elf
             build-lilygo/*.map

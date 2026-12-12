@@ -27,7 +27,7 @@ edit("main/main.c", '#include "lilygo_status.h"',
 edit("main/main.c", 'wc_mdns_init((char*)uid, hardware_version, firmware_version);',
      'wc_mdns_init((char*)uid, hardware_version, firmware_version);\n#if HARDWARE_VER == WICAN_LILYGO\n    lilygo_webhook_start();\n#endif')
 edit("CMakeLists.txt", 'set(HW_PREF "lilygo")',
-     'set(HW_PREF "lilygo")\n    set(PROJECT_VER "v0.14")\n    set(LILYGO_PORT_SHA "unidentified" CACHE STRING "LILYGO project commit")\n    add_definitions(-DLILYGO_PORT_SHA="${LILYGO_PORT_SHA}")\n    option(LILYGO_SOC_BENCH "Isolated USB SoC bench build" OFF)\n    if(LILYGO_SOC_BENCH)\n        add_definitions(-DLILYGO_SOC_BENCH=1)\n    endif()')
+     'set(HW_PREF "lilygo")\n    set(PROJECT_VER "v0.15")\n    set(LILYGO_PORT_SHA "unidentified" CACHE STRING "LILYGO project commit")\n    add_definitions(-DLILYGO_PORT_SHA="${LILYGO_PORT_SHA}")\n    option(LILYGO_SOC_BENCH "Isolated USB SoC bench build" OFF)\n    if(LILYGO_SOC_BENCH)\n        add_definitions(-DLILYGO_SOC_BENCH=1)\n    endif()')
 edit("main/config_server.c", 'cJSON_AddBoolToObject(root, "sta_connected", wifi_network_is_connected());',
      '''cJSON_AddBoolToObject(root, "sta_connected", wifi_network_is_connected());
 #if HARDWARE_VER == WICAN_LILYGO
@@ -251,3 +251,6 @@ subprocess.run([sys.executable, str(overlay / "apply_profile_ui.py"), str(upstre
 
 # v0.14: bounded heap stage measurements and webhook allocation reduction.
 subprocess.run([sys.executable, str(overlay / "apply_heap_diag.py"), str(upstream)], check=True)
+
+# v0.15: bounded native polling and software-only OTA maintenance.
+subprocess.run([sys.executable, str(overlay / "apply_runtime.py"), str(upstream)], check=True)
