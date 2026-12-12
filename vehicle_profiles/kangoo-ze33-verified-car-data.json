@@ -1,0 +1,134 @@
+{
+  "cars": [
+    {
+      "car_model": "Renault: Kangoo Z.E.",
+      "init": "ATSP6;ATSH7E4;ATCRA7EC;",
+      "pids": [
+        {
+          "pid": "222002",
+          "parameters": [
+            {
+              "name": "SOC",
+              "expression": "[B4:B5]*0.02",
+              "unit": "%",
+              "class": "battery",
+              "min": "0",
+              "max": "100",
+              "period": "10000",
+              "type": "Default"
+            }
+          ]
+        },
+        {
+          "pid": "223206",
+          "parameters": [
+            {
+              "name": "SOH",
+              "expression": "B4",
+              "unit": "%",
+              "class": "none",
+              "min": "0",
+              "max": "105",
+              "period": "10000",
+              "type": "Default"
+            }
+          ]
+        },
+        {
+          "pid": "222005",
+          "parameters": [
+            {
+              "name": "LV_V",
+              "expression": "[B4:B5]*0.01",
+              "unit": "V",
+              "class": "battery",
+              "period": "10000",
+              "type": "Default"
+            }
+          ]
+        },
+        {
+          "pid": "223028",
+          "parameters": [
+            {
+              "name": "LV_A",
+              "expression": "B4*0.01",
+              "unit": "A",
+              "class": "current",
+              "period": "10000",
+              "type": "Default"
+            }
+          ]
+        },
+        {
+          "pid": "222006",
+          "parameters": [
+            {
+              "name": "ODOMETER",
+              "expression": "[B4:B6]",
+              "class": "distance",
+              "unit": "km",
+              "min": "0",
+              "period": "10000",
+              "type": "Default"
+            }
+          ]
+        },
+        {
+          "pid": "223204",
+          "parameters": [
+            {
+              "name": "HV_A",
+              "expression": "([B4:B5]-32768)*0.25",
+              "unit": "A",
+              "class": "current",
+              "period": "10000",
+              "type": "Default"
+            }
+          ]
+        },
+        {
+          "pid": "222001",
+          "parameters": [
+            {
+              "name": "BATT_TEMP",
+              "expression": "B4-40",
+              "unit": "Â°C",
+              "class": "temperature",
+              "min": "-40",
+              "max": "80",
+              "period": "10000",
+              "type": "Default"
+            }
+          ]
+        },
+        {
+          "pid": "22320C",
+          "parameters": [
+            {
+              "name": "HV_AV",
+              "expression": "[B4:B5]*0.005",
+              "unit": "kW",
+              "class": "power",
+              "period": "10000",
+              "type": "Default"
+            }
+          ]
+        },
+        {
+          "pid": "223451",
+          "parameters": [
+            {
+              "name": "RANGE",
+              "expression": "[B4:B5]",
+              "unit": "km",
+              "class": "distance",
+              "period": "10000",
+              "type": "Default"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
