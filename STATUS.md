@@ -35,3 +35,5 @@ Passive diagnostic build succeeded before RGB change; no full WiCAN port or MQTT
 
 - Flashed the approved `e21740e` CI image from artifact 16612319607 with esptool 4.11.0 over COM3. esptool verified all four manifest regions, including OTA initialization. ESP-IDF 5.5.2 booted the WiCAN LILYGO app with its 4 MiB layout on USB power. The first boot initialized LittleFS. A second boot mounted it successfully and initialized Wi-Fi without a reset loop.
 - Windows detected the board's access point, associated and received HTTP 200 from the WiCAN page. `/check_status` reported onboard voltage as `N/A`, as expected. The previous Windows WLAN connection was restored after the test. MQTT still needs station-mode network access and a reachable bench broker. CAN/OBD remained disconnected throughout.
+
+- Station WLAN configured on the USB bench and the WiCAN status endpoint verified from the LAN. MQTT was enabled for a local anonymous broker with CAN transmit disabled. The broker was unreachable from the bench PC during the connection check, so MQTT delivery remains unverified.
