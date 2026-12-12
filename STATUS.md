@@ -115,3 +115,5 @@ Passive diagnostic build succeeded before RGB change; no full WiCAN port or MQTT
 - No new WiCAN errors appeared in the post-restart log review. MCP connections were briefly refused while Core was restarting. The startup log also showed an unrelated missing `stellantis_vehicles` integration.
 
 - Passive v0.04 vehicle regression test completed after operator confirmation. Fresh MQTT RX contained 19,823 CAN frames across 52 IDs in 30 seconds; raw data stays local. HA showed the last reported RSSI and uptime, but their report timestamps did not advance during the capture. SoC remained unavailable. The web interface reset HTTP connections, while MQTT CAN reception continued. No CAN command or device restart was issued during the vehicle test.
+
+- Repeated the passive v0.04 vehicle test for 30 seconds. MQTT delivered 21,185 CAN frames across 52 IDs. HTTP was reachable before and after the capture, and HA reported fresh RSSI and uptime. The earlier HTTP/webhook interruption did not recur at the observed checkpoints. No access-point transition was independently verified. Raw vehicle data stays local.
