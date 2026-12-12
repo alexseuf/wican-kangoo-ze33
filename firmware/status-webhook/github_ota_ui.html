@@ -6,24 +6,84 @@
     <tr><td><button type="button" class="system-button" id="github_ota_check" onclick="githubOtaAction('check')">Check for updates</button></td>
         <td><button type="button" class="system-button" id="github_ota_install" disabled>Install update</button></td></tr>
 </table>
+<div class="section-title">Manual update (local BIN)</div>
+<table class="form-table"><tr><td><input type="file" id="github_ota_file" accept=".bin" /></td><td><button type="button" class="system-button" id="github_ota_local" disabled>Upload &amp; Install</button></td></tr></table>
 <p>Disconnect from vehicle and select Silent / SLCAN before installing. Keep USB power connected. Updates are downloaded directly from GitHub over HTTPS.</p>
 <script>
 (function(){
     var $ = function(id){return document.getElementById('github_ota_'+id);};
-    var timer, started = false, previous = '';
+    var timer, started = false, previous = '', localBusy = false, ready = false;
+    // Local HTTP is not a secure context; WebCrypto may be unavailable.
+    // SHA-256 per FIPS 180-4; fallback operates on bounded application images.
+    function sha256Fallback(input){
+        var bytes = new Uint8Array(input), n = bytes.length;
+        var padded = new Uint8Array(Math.ceil((n+9)/64)*64);
+        padded.set(bytes); padded[n]=128;
+        var view = new DataView(padded.buffer);
+        view.setUint32(padded.length-8, Math.floor(n/536870912), false);
+        view.setUint32(padded.length-4, (n*8)>>>0, false);
+        var h=[0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];
+        var k=[0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
+        var w=new Uint32Array(64);
+        function ro(x,r){return (x>>>r)|(x<<(32-r));}
+        for(var off=0;off<padded.length;off+=64){
+            for(var i=0;i<16;i++)w[i]=view.getUint32(off+i*4,false);
+            for(var i=16;i<64;i++){var x=w[i-15],y=w[i-2];w[i]=(w[i-16]+(ro(x,7)^ro(x,18)^(x>>>3))+w[i-7]+(ro(y,17)^ro(y,19)^(y>>>10)))>>>0;}
+            var a=h[0],b=h[1],c=h[2],d=h[3],e=h[4],f=h[5],g=h[6],z=h[7];
+            for(var i=0;i<64;i++){var t1=(z+(ro(e,6)^ro(e,11)^ro(e,25))+((e&f)^(~e&g))+k[i]+w[i])>>>0;var t2=((ro(a,2)^ro(a,13)^ro(a,22))+((a&b)^(a&c)^(b&c)))>>>0;z=g;g=f;f=e;e=(d+t1)>>>0;d=c;c=b;b=a;a=(t1+t2)>>>0;}
+            var q=[a,b,c,d,e,f,g,z];for(var i=0;i<8;i++)h[i]=(h[i]+q[i])>>>0;
+        }
+        return h.map(function(x){return x.toString(16).padStart(8,'0');}).join('');
+    }
+    function hashFile(file){
+        return file.arrayBuffer().then(function(buf){
+            if(window.crypto && window.crypto.subtle)
+                return window.crypto.subtle.digest('SHA-256',buf).then(function(d){return Array.from(new Uint8Array(d),function(x){return x.toString(16).padStart(2,'0');}).join('');});
+            return sha256Fallback(buf);
+        });
+    }
+    function localControls(){ $('local').disabled=localBusy || !ready || !$('file').files.length; }
+    $('file').onchange=localControls;
+    $('local').onclick=function(){
+        var file=$('file').files[0];
+        if(!ready || localBusy || !file || file.size<1024 || file.size>1835008)return;
+        if(!confirm('Install '+file.name+'? Confirm OBD disconnected, Silent / SLCAN selected and USB power stable.'))return;
+        localBusy=true; started=true; previous=$('current').textContent;
+        clearTimeout(timer);
+        $('check').disabled=true; $('install').disabled=true; $('file').disabled=true; localControls();
+        $('phase').textContent='Calculating SHA256';
+        hashFile(file).then(function(hash){
+            var xhr=new XMLHttpRequest();
+            xhr.open('POST','/upload/ota.bin');
+            xhr.timeout=320000;
+            xhr.setRequestHeader('Content-Type','application/octet-stream');
+            xhr.setRequestHeader('X-WiCAN-OTA','1');
+            xhr.setRequestHeader('X-Firmware-SHA256',hash);
+            xhr.upload.onprogress=function(e){if(e.lengthComputable){$('progress').value=Math.min(99,Math.floor(e.loaded*100/e.total));$('phase').textContent='Uploading';}};
+            xhr.upload.onload=function(){$('phase').textContent='Verifying image';};
+            function finish(message){localBusy=false;$('file').disabled=false;$('phase').textContent=message;clearTimeout(timer);timer=setTimeout(read,2500);}
+            xhr.onload=function(){if(xhr.status===200){$('progress').value=100;finish('Rebooting');}else{started=false;finish('Upload failed: '+xhr.responseText);}};
+            xhr.onerror=xhr.ontimeout=function(){finish('Connection interrupted; checking boot status');};
+            xhr.onabort=function(){started=false;finish('Upload aborted');};
+            xhr.send(file);
+        }).catch(function(e){localBusy=false;started=false;$('file').disabled=false;failed(e);});
+    };
     function render(s){
         $('current').textContent=s.current || '-';
         $('latest').textContent=s.latest || 'Not checked';
         $('phase').textContent=s.phase.replace(/_/g,' ') + (s.phase==='error' ? ': '+s.error : '');
         $('progress').value=s.progress || 0;
-        $('check').disabled=s.busy;
-        $('install').disabled=s.busy || !s.available || !s.passive;
+        ready=s.initialized && s.passive && !s.busy;
+        localControls();
+        $('check').disabled=s.busy || !s.initialized;
+        $('install').disabled=s.busy || !s.initialized || !s.available || !s.passive;
         $('install').onclick=function(){
             if(confirm('Install '+s.latest+' from GitHub? Confirm OBD is disconnected, CAN is Silent / SLCAN and USB power remains connected.')){
                 started=true; previous=s.current;
                 githubOtaAction('install='+s.latest);
             }
         };
+        if(started && s.phase==='error')started=false;
         if(started && previous && s.current!==previous){
             started=false; $('phase').textContent='Update booted: '+s.current;
         }
@@ -32,12 +92,13 @@
     }
     function failed(e){
         $('phase').textContent='Connection interrupted; checking again: '+e.message;
+        ready=false; localControls();
         $('check').disabled=true; $('install').disabled=true;
         clearTimeout(timer); timer=setTimeout(read,2500);
     }
     function read(){fetch('/firmware',{cache:'no-store'}).then(function(r){if(!r.ok)throw Error('HTTP '+r.status);return r.json();}).then(render).catch(failed);}
     window.githubOtaAction=function(action){
-        clearTimeout(timer); $('check').disabled=true; $('install').disabled=true;
+        clearTimeout(timer); ready=false; localControls(); $('check').disabled=true; $('install').disabled=true;
         fetch('/firmware?'+action,{method:'POST',headers:{'X-WiCAN-OTA':'1'}})
           .then(function(r){if(!r.ok)throw Error('HTTP '+r.status);return r.json();}).then(render).catch(failed);
     };

@@ -28,3 +28,5 @@
 - [ ] AP20: implement native GitHub release OTA per docs/online-ota.md, verify CI and exact application binary, offline USB bootstrap, version check, interrupted download, SHA/image validation, rollback and health confirmation. Publish only an approved exact build. Test persistent compiler cache. No changes to CAN path.
   - [x] Verify the v0.09 CI artifact, bootstrap over USB, confirm OTA metadata and exercise the no-release version check.
   - [ ] Verify approved release installation, interrupted download behavior and rollback separately. Repeat vehicle SoC test only after stationary-test approval and with CAN evidence independent of HTTP.
+
+- [ ] AP21: v0.10 dual OTA: verify build and browser SHA test, local raw BIN update / corruption / interruption / concurrent request / boot confirmation while disconnected, retain GitHub update. No vehicle changes.

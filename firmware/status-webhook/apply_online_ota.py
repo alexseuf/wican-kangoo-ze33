@@ -18,16 +18,15 @@ edit("main/CMakeLists.txt", '"lilygo_webhook.c" "lilygo_soc.c"',
 edit("main/CMakeLists.txt", "PRIV_REQUIRES esp_http_client mbedtls esp_netif esp_wifi",
      "PRIV_REQUIRES esp_http_client esp_https_ota mbedtls esp_netif esp_wifi")
 edit("main/config_server.c", '#include "esp_ota_ops.h"',
-     '#include "esp_ota_ops.h"\nvoid lilygo_ota_register(httpd_handle_t server);')
+     '#include "esp_ota_ops.h"\nvoid lilygo_ota_register(httpd_handle_t server);\nesp_err_t lilygo_ota_upload(httpd_req_t *req);')
 # Remove fragile multipart OTA parser from this LILYGO build. Retain the old URL
-# only to return an explicit error for old clients.
+# as the new raw BIN endpoint; old multipart clients are rejected.
 p = root / "main/config_server.c"
 s = p.read_text()
 pattern = r"static esp_err_t upload_post_handler\(httpd_req_t \*req\)\n\{.*?(?=\nstatic esp_err_t upload_car_data_handler)"
 s, n = re.subn(pattern, '''static esp_err_t upload_post_handler(httpd_req_t *req)
 {
-    httpd_resp_set_status(req, "410 Gone");
-    return httpd_resp_sendstr(req, "Use GitHub online firmware update");
+    return lilygo_ota_upload(req);
 }
 ''', s, count=1, flags=re.S)
 if n != 1:

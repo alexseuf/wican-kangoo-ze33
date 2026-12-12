@@ -8,6 +8,7 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "esp_app_desc.h"
+#include "esp_app_format.h"
 #include "esp_crt_bundle.h"
 #include "esp_http_client.h"
 #include "esp_http_server.h"
@@ -189,6 +190,149 @@ abort:
     esp_https_ota_abort(ota);
     return err;
 }
+// Local upload: raw application/octet-stream, based on Espressif's
+// esp-iot-bridge web_server OTA receive/write loop and ESP-IDF app_update API.
+// Keep memory bounded and always abort an unfinished native OTA transaction.
+#define LOCAL_CHUNK 4096
+#define LOCAL_HEADER_SIZE (sizeof(esp_image_header_t) + sizeof(esp_image_segment_header_t) + sizeof(esp_app_desc_t))
+static esp_err_t local_receive(httpd_req_t *req, unsigned char *buf, size_t count, int64_t deadline) {
+    size_t pos = 0;
+    while (pos < count) {
+        if (!passive()) return ESP_ERR_INVALID_STATE;
+        if (esp_timer_get_time() >= deadline) return ESP_ERR_TIMEOUT;
+        int n = httpd_req_recv(req, (char *)buf + pos, count - pos);
+        if (n == HTTPD_SOCK_ERR_TIMEOUT) continue;
+        if (n <= 0) return ESP_FAIL;
+        pos += (size_t)n;
+    }
+    return ESP_OK;
+}
+static esp_err_t install_local(httpd_req_t *req, release_t *r) {
+    esp_err_t err;
+    esp_ota_handle_t ota = 0;
+    bool opened = false;
+    unsigned char *buf = malloc(LOCAL_CHUNK);
+    unsigned char digest[32];
+    mbedtls_sha256_context ctx;
+    mbedtls_sha256_init(&ctx);
+    if (!buf) { err = ESP_ERR_NO_MEM; goto done; }
+    const esp_partition_t *p = esp_ota_get_next_update_partition(NULL);
+    if (!p || req->content_len < LOCAL_HEADER_SIZE || req->content_len > p->size) {
+        err = ESP_ERR_INVALID_SIZE; goto done;
+    }
+    r->size = req->content_len;
+    int64_t deadline = esp_timer_get_time() + OTA_LIMIT_US;
+    err = local_receive(req, buf, LOCAL_HEADER_SIZE, deadline);
+    if (err != ESP_OK) goto done;
+    esp_image_header_t hdr;
+    esp_app_desc_t desc;
+    memcpy(&hdr, buf, sizeof(hdr));
+    memcpy(&desc, buf + sizeof(hdr) + sizeof(esp_image_segment_header_t), sizeof(desc));
+    uint32_t candidate;
+    if (hdr.magic != ESP_IMAGE_HEADER_MAGIC || hdr.chip_id != ESP_CHIP_ID_ESP32 ||
+        desc.magic_word != ESP_APP_DESC_MAGIC_WORD ||
+        !memchr(desc.version, 0, sizeof(desc.version)) ||
+        strncmp(desc.project_name, "wican-fw_lilygo_", 16) ||
+        !version_number(desc.version, &candidate)) {
+        err = ESP_ERR_INVALID_VERSION; goto done;
+    }
+    snprintf(r->version, sizeof(r->version), "%s", desc.version);
+    if (!newer(r)) { err = ESP_ERR_INVALID_VERSION; goto done; }
+    // Image version and target checked before erasing the inactive slot.
+    if (!passive()) { err = ESP_ERR_INVALID_STATE; goto done; }
+    err = esp_ota_begin(p, r->size, &ota);
+    if (err != ESP_OK) goto done;
+    opened = true;
+    if (mbedtls_sha256_starts(&ctx, 0) != 0) { err = ESP_FAIL; goto done; }
+    size_t pos = 0, n = LOCAL_HEADER_SIZE;
+    while (pos < r->size) {
+        if (!passive()) { err = ESP_ERR_INVALID_STATE; goto done; }
+        if (esp_timer_get_time() >= deadline) { err = ESP_ERR_TIMEOUT; goto done; }
+        if (pos) {
+            n = r->size - pos;
+            if (n > LOCAL_CHUNK) n = LOCAL_CHUNK;
+            err = local_receive(req, buf, n, deadline);
+            if (err != ESP_OK) goto done;
+        }
+        if (mbedtls_sha256_update(&ctx, buf, n) != 0) { err = ESP_FAIL; goto done; }
+        err = esp_ota_write(ota, buf, n);
+        if (err != ESP_OK) goto done;
+        pos += n;
+        int pct = (int)((uint64_t)pos * 100 / r->size);
+        set_phase("uploading", pct > 99 ? 99 : pct, ESP_OK, false);
+        vTaskDelay(1);
+    }
+    if (mbedtls_sha256_finish(&ctx, digest) != 0) { err = ESP_FAIL; goto done; }
+    char hex[65];
+    for (int i = 0; i < 32; ++i) snprintf(hex + i * 2, 3, "%02x", digest[i]);
+    if (strcmp(hex, r->sha)) { err = ESP_ERR_INVALID_CRC; goto done; }
+    set_phase("verifying", 99, ESP_OK, false);
+    // esp_ota_end consumes the handle, even on image validation failure.
+    err = esp_ota_end(ota);
+    opened = false;
+    if (err != ESP_OK) goto done;
+    err = verify_flash(p, r);
+    if (err != ESP_OK) goto done;
+    if (!passive()) { err = ESP_ERR_INVALID_STATE; goto done; }
+    err = esp_ota_set_boot_partition(p);
+done:
+    if (opened) esp_ota_abort(ota);
+    mbedtls_sha256_free(&ctx);
+    free(buf);
+    return err;
+}
+static void local_reboot(void *arg) {
+    (void)arg;
+    vTaskDelay(pdMS_TO_TICKS(1500));
+    esp_restart();
+}
+esp_err_t lilygo_ota_upload(httpd_req_t *req) {
+    char header[8], mime[40], sha[65];
+    if (httpd_req_get_hdr_value_str(req, "X-WiCAN-OTA", header, sizeof(header)) != ESP_OK ||
+        strcmp(header, "1") ||
+        httpd_req_get_hdr_value_str(req, "Content-Type", mime, sizeof(mime)) != ESP_OK ||
+        strcmp(mime, "application/octet-stream") ||
+        httpd_req_get_hdr_value_str(req, "X-Firmware-SHA256", sha, sizeof(sha)) != ESP_OK ||
+        strlen(sha) != 64 || strspn(sha, "0123456789abcdef") != 64 ||
+        !passive()) {
+        httpd_resp_set_hdr(req, "Connection", "close");
+        httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "Raw BIN, SHA256 and Silent / SLCAN required");
+        return ESP_FAIL;
+    }
+    const esp_partition_t *p = esp_ota_get_next_update_partition(NULL);
+    if (!p || req->content_len < LOCAL_HEADER_SIZE || req->content_len > p->size) {
+        httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "Invalid firmware size");
+        return ESP_FAIL;
+    }
+    portENTER_CRITICAL(&lock);
+    bool allowed = status.initialized && !status.busy;
+    if (allowed) {
+        status.busy = true; status.phase = "uploading";
+        status.progress = 0; status.error = ESP_OK;
+    }
+    portEXIT_CRITICAL(&lock);
+    if (!allowed) {
+        httpd_resp_set_status(req, "409 Conflict");
+        httpd_resp_sendstr(req, "OTA busy or not ready");
+        return ESP_FAIL;
+    }
+    release_t r = {0};
+    memcpy(r.sha, sha, sizeof(r.sha));
+    esp_err_t err = install_local(req, &r);
+    if (err != ESP_OK) {
+        set_phase("error", 0, err, true);
+        httpd_resp_set_status(req, "400 Bad Request");
+        httpd_resp_set_hdr(req, "Connection", "close");
+        httpd_resp_sendstr(req, esp_err_to_name(err));
+        return ESP_FAIL;
+    }
+    set_phase("rebooting", 100, ESP_OK, false);
+    httpd_resp_set_type(req, "application/json");
+    httpd_resp_sendstr(req, "{\"status\":\"rebooting\"}");
+    if (xTaskCreate(local_reboot, "ota_reboot", 2048, NULL, 3, NULL) != pdPASS)
+        esp_restart();
+    return ESP_OK;
+}
 static void ota_task(void *arg) {
     bool install = arg != NULL;
     release_t r = {0};
@@ -221,6 +365,7 @@ static esp_err_t get_status(httpd_req_t *req) {
     cJSON_AddStringToObject(j, "phase", s.phase);
     cJSON_AddNumberToObject(j, "progress", s.progress);
     cJSON_AddBoolToObject(j, "busy", s.busy);
+    cJSON_AddBoolToObject(j, "initialized", s.initialized);
     cJSON_AddBoolToObject(j, "available", s.available);
     cJSON_AddBoolToObject(j, "passive", passive());
     cJSON_AddStringToObject(j, "error", esp_err_to_name(s.error));

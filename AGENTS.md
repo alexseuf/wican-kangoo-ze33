@@ -28,3 +28,7 @@ Use WICAN_V210 (hardware ID 1, original WiCAN OBD V2.10) as the functional refer
 
 ## Online firmware update (operator decision)
 Use native ESP-IDF esp_https_ota with fixed GitHub Releases channel and version check / explicit install UI; see docs/online-ota.md. Keep CAN unchanged. Publish only tested exact build after approval; do not mark pending image valid before local initialization. Initial bootstrap USB while disconnected. Persistent ccache; keep verified individual BIN and symbols.
+
+
+## Dual OTA update (operator decision)
+Retain native GitHub HTTPS OTA and add local raw BIN update using esp_http_server and native esp_ota_* API, no multipart, common exclusive update state, image/target/version/size/SHA256 checks, bounded timeouts and rollback. See docs/online-ota.md. Do not alter CAN. Verify disconnected before release.

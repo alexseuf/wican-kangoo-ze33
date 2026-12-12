@@ -10,6 +10,11 @@ on:
 permissions:
   contents: read
 jobs:
+  browser-hash-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: node firmware/status-webhook/test_ota_hash.cjs
   build:
     runs-on: ubuntu-latest
     container: espressif/idf:v5.5.2
@@ -103,12 +108,12 @@ jobs:
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:
-          name: wican-lilygo-v009-online-ota
+          name: wican-lilygo-v010-dual-ota
           path: build-lilygo/flash-package/
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:
-          name: wican-lilygo-v009-debug-symbols
+          name: wican-lilygo-v010-debug-symbols
           path: |
             build-lilygo/*.elf
             build-lilygo/*.map
