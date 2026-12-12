@@ -10,65 +10,118 @@
       "cards": [
         {
           "type": "heading",
-          "heading": "Zellspannungen (experimentell)"
-        },
-        {
-          "type": "tile",
-          "entity": "sensor.wican_device_hv_c_v_min",
-          "name": "Minimum",
-          "grid_options": {
-            "columns": 6,
-            "rows": 1
-          }
-        },
-        {
-          "type": "tile",
-          "entity": "sensor.wican_device_hv_c_v_max",
-          "name": "Maximum",
-          "grid_options": {
-            "columns": 6,
-            "rows": 1
-          }
-        },
-        {
-          "type": "tile",
-          "entity": "sensor.wican_device_hv_c_v_avg",
-          "name": "Mittelwert",
-          "grid_options": {
-            "columns": 6,
-            "rows": 1
-          }
-        },
-        {
-          "type": "tile",
-          "entity": "sensor.wican_device_hv_c_v_delta_mv",
-          "name": "Differenz",
-          "grid_options": {
-            "columns": 6,
-            "rows": 1
-          }
-        },
-        {
-          "type": "tile",
-          "entity": "sensor.wican_device_hv_c_v_min_no",
-          "name": "Zelle Minimum",
-          "grid_options": {
-            "columns": 6,
-            "rows": 1
-          }
-        },
-        {
-          "type": "tile",
-          "entity": "sensor.wican_device_hv_c_v_max_no",
-          "name": "Zelle Maximum",
-          "grid_options": {
-            "columns": 6,
-            "rows": 1
-          }
+          "heading": "Zellstatistik",
+          "icon": "mdi:battery-check"
         },
         {
           "type": "markdown",
-          "content": "{% set ns=namespace(valid=0) %}\n{% for i in range(1,97) %}{% if is_number(states('sensor.wican_device_hv_c_v_%03d'|format(i))) %}{% set ns.valid=ns.valid+1 %}{% endif %}{% endfor %}\n**Verfügbare Einzelwerte: {{ ns.valid }}/96**\n\n| Zelle | Spannung | Zelle | Spannung | Zelle | Spannung | Zelle | Spannung |\n|---:|---:|---:|---:|---:|---:|---:|---:|\n{% for i in range(1,25) %}|{% for j in [0,24,48,72] %}{% set n=i+j %}{% set s=states('sensor.wican_device_hv_c_v_%03d'|format(n)) %} {{ n }} | {{ '%.3f V'|format(s|float) if is_number(s) else '—' }} |{% endfor %}\n{% endfor %}\n\n*Nur für validierte, frische Diagnosewerte verwenden.*",
+          "title": "Aktueller Zellstatus",
+          "content": "{% set now_s = as_timestamp(now()) %}\n{% macro valid(id) -%}\n{%- set s = states(id) -%}\n{%- if is_state('binary_sensor.wican_device_ecu_status','on') and is_number(s) and states[id] is defined and states[id] is not none and 0 <= now_s - as_timestamp(states[id].last_reported,0) <= 120 -%}1{%- else -%}0{%- endif -%}\n{%- endmacro %}\n{% set summary_ids=[\"sensor.wican_device_hv_c_v_min\",\"sensor.wican_device_hv_c_v_max\",\"sensor.wican_device_hv_c_v_avg\",\"sensor.wican_device_hv_c_v_delta_mv\",\"sensor.wican_device_hv_c_v_min_no\",\"sensor.wican_device_hv_c_v_max_no\"] %}\n{% set ns=namespace(count=0, volts=[]) %}\n{% for i in range(1,97) %}\n{% set id='sensor.wican_device_hv_c_v_%03d'|format(i) %}\n{% if valid(id)=='1' and 2 <= states(id)|float <= 5 %}\n{% set ns.count=ns.count+1 %}{% set ns.volts=ns.volts+[(i,states(id)|float)] %}\n{% endif %}\n{% endfor %}\n**Empfangene Zellwerte: {{ ns.count }} / 96**\n\n{% if ns.count == 0 %}\nNoch keine aktuellen Zellspannungen empfangen. Das experimentelle Zellprofil muss nach erfolgreicher Firmware- und Fahrzeugprüfung ausgewählt werden.\n{% elif ns.count < 96 %}\nTeilantwort: Zellstatistik erst bei vollständigem Datensatz.\n{% elif summary_ids | length == 6 and (summary_ids | map('states') | select('is_number') | list | count == 6) and valid(summary_ids[0])=='1' and valid(summary_ids[1])=='1' and valid(summary_ids[2])=='1' and valid(summary_ids[3])=='1' and valid(summary_ids[4])=='1' and valid(summary_ids[5])=='1' %}\n| Kennwert | Wert |\n|:---|---:|\n| Minimum | {{ '%.3f'|format(states(summary_ids[0])|float) }} V · Zelle {{ states(summary_ids[4])|int }} |\n| Maximum | {{ '%.3f'|format(states(summary_ids[1])|float) }} V · Zelle {{ states(summary_ids[5])|int }} |\n| Durchschnitt | {{ '%.3f'|format(states(summary_ids[2])|float) }} V |\n| Differenz | {{ states(summary_ids[3])|int }} mV |\n| Summe der Zellwerte | {{ '%.3f'|format(ns.volts|map(attribute=1)|sum) }} V |\n{% else %}\nAlle 96 Einzelwerte empfangen; gültige gemeinsame Firmware-Zellstatistik noch nicht verfügbar.\n{% endif %}\n\n*HA-Empfangsalter maximal 120 s; dies ist kein Nachweis des exakten Messzeitpunkts im Fahrzeug.*",
+          "entity_id": [
+            "binary_sensor.wican_device_ecu_status",
+            "sensor.wican_device_hv_c_v_001",
+            "sensor.wican_device_hv_c_v_002",
+            "sensor.wican_device_hv_c_v_003",
+            "sensor.wican_device_hv_c_v_004",
+            "sensor.wican_device_hv_c_v_005",
+            "sensor.wican_device_hv_c_v_006",
+            "sensor.wican_device_hv_c_v_007",
+            "sensor.wican_device_hv_c_v_008",
+            "sensor.wican_device_hv_c_v_009",
+            "sensor.wican_device_hv_c_v_010",
+            "sensor.wican_device_hv_c_v_011",
+            "sensor.wican_device_hv_c_v_012",
+            "sensor.wican_device_hv_c_v_013",
+            "sensor.wican_device_hv_c_v_014",
+            "sensor.wican_device_hv_c_v_015",
+            "sensor.wican_device_hv_c_v_016",
+            "sensor.wican_device_hv_c_v_017",
+            "sensor.wican_device_hv_c_v_018",
+            "sensor.wican_device_hv_c_v_019",
+            "sensor.wican_device_hv_c_v_020",
+            "sensor.wican_device_hv_c_v_021",
+            "sensor.wican_device_hv_c_v_022",
+            "sensor.wican_device_hv_c_v_023",
+            "sensor.wican_device_hv_c_v_024",
+            "sensor.wican_device_hv_c_v_025",
+            "sensor.wican_device_hv_c_v_026",
+            "sensor.wican_device_hv_c_v_027",
+            "sensor.wican_device_hv_c_v_028",
+            "sensor.wican_device_hv_c_v_029",
+            "sensor.wican_device_hv_c_v_030",
+            "sensor.wican_device_hv_c_v_031",
+            "sensor.wican_device_hv_c_v_032",
+            "sensor.wican_device_hv_c_v_033",
+            "sensor.wican_device_hv_c_v_034",
+            "sensor.wican_device_hv_c_v_035",
+            "sensor.wican_device_hv_c_v_036",
+            "sensor.wican_device_hv_c_v_037",
+            "sensor.wican_device_hv_c_v_038",
+            "sensor.wican_device_hv_c_v_039",
+            "sensor.wican_device_hv_c_v_040",
+            "sensor.wican_device_hv_c_v_041",
+            "sensor.wican_device_hv_c_v_042",
+            "sensor.wican_device_hv_c_v_043",
+            "sensor.wican_device_hv_c_v_044",
+            "sensor.wican_device_hv_c_v_045",
+            "sensor.wican_device_hv_c_v_046",
+            "sensor.wican_device_hv_c_v_047",
+            "sensor.wican_device_hv_c_v_048",
+            "sensor.wican_device_hv_c_v_049",
+            "sensor.wican_device_hv_c_v_050",
+            "sensor.wican_device_hv_c_v_051",
+            "sensor.wican_device_hv_c_v_052",
+            "sensor.wican_device_hv_c_v_053",
+            "sensor.wican_device_hv_c_v_054",
+            "sensor.wican_device_hv_c_v_055",
+            "sensor.wican_device_hv_c_v_056",
+            "sensor.wican_device_hv_c_v_057",
+            "sensor.wican_device_hv_c_v_058",
+            "sensor.wican_device_hv_c_v_059",
+            "sensor.wican_device_hv_c_v_060",
+            "sensor.wican_device_hv_c_v_061",
+            "sensor.wican_device_hv_c_v_062",
+            "sensor.wican_device_hv_c_v_063",
+            "sensor.wican_device_hv_c_v_064",
+            "sensor.wican_device_hv_c_v_065",
+            "sensor.wican_device_hv_c_v_066",
+            "sensor.wican_device_hv_c_v_067",
+            "sensor.wican_device_hv_c_v_068",
+            "sensor.wican_device_hv_c_v_069",
+            "sensor.wican_device_hv_c_v_070",
+            "sensor.wican_device_hv_c_v_071",
+            "sensor.wican_device_hv_c_v_072",
+            "sensor.wican_device_hv_c_v_073",
+            "sensor.wican_device_hv_c_v_074",
+            "sensor.wican_device_hv_c_v_075",
+            "sensor.wican_device_hv_c_v_076",
+            "sensor.wican_device_hv_c_v_077",
+            "sensor.wican_device_hv_c_v_078",
+            "sensor.wican_device_hv_c_v_079",
+            "sensor.wican_device_hv_c_v_080",
+            "sensor.wican_device_hv_c_v_081",
+            "sensor.wican_device_hv_c_v_082",
+            "sensor.wican_device_hv_c_v_083",
+            "sensor.wican_device_hv_c_v_084",
+            "sensor.wican_device_hv_c_v_085",
+            "sensor.wican_device_hv_c_v_086",
+            "sensor.wican_device_hv_c_v_087",
+            "sensor.wican_device_hv_c_v_088",
+            "sensor.wican_device_hv_c_v_089",
+            "sensor.wican_device_hv_c_v_090",
+            "sensor.wican_device_hv_c_v_091",
+            "sensor.wican_device_hv_c_v_092",
+            "sensor.wican_device_hv_c_v_093",
+            "sensor.wican_device_hv_c_v_094",
+            "sensor.wican_device_hv_c_v_095",
+            "sensor.wican_device_hv_c_v_096",
+            "sensor.wican_device_hv_c_v_min",
+            "sensor.wican_device_hv_c_v_max",
+            "sensor.wican_device_hv_c_v_avg",
+            "sensor.wican_device_hv_c_v_delta_mv",
+            "sensor.wican_device_hv_c_v_min_no",
+            "sensor.wican_device_hv_c_v_max_no"
+          ],
           "grid_options": {
             "columns": "full",
             "rows": "auto"
@@ -81,12 +134,30 @@
       "cards": [
         {
           "type": "heading",
-          "heading": "Batteriemodule"
+          "heading": "Temperaturen und Gesamtspannung",
+          "icon": "mdi:thermometer"
+        },
+        {
+          "type": "markdown",
+          "title": "Temperaturen",
+          "content": "{% set now_s = as_timestamp(now()) %}\n{% macro valid(id) -%}\n{%- set s = states(id) -%}\n{%- if is_state('binary_sensor.wican_device_ecu_status','on') and is_number(s) and states[id] is defined and states[id] is not none and 0 <= now_s - as_timestamp(states[id].last_reported,0) <= 120 -%}1{%- else -%}0{%- endif -%}\n{%- endmacro %}\n| Messpunkt | Temperatur |\n|:---|---:|\n{% for id,name in [[\"sensor.wican_device_inverter_temp\",\"Wechselrichter\"],[\"sensor.wican_device_hv_t_1\",\"Batteriemodul 1\"],[\"sensor.wican_device_hv_t_2\",\"Batteriemodul 2\"],[\"sensor.wican_device_hv_t_3\",\"Batteriemodul 3\"],[\"sensor.wican_device_hv_t_4\",\"Batteriemodul 4\"]] -%}\n| {{ name }} | {{ '%.1f °C'|format(states(id)|float) if valid(id)=='1' else '—' }} |\n{% endfor -%}\n\n*Modultemperatur-Zuordnung und Skalierung am Kangoo noch zu bestätigen.*",
+          "entity_id": [
+            "binary_sensor.wican_device_ecu_status",
+            "sensor.wican_device_inverter_temp",
+            "sensor.wican_device_hv_t_1",
+            "sensor.wican_device_hv_t_2",
+            "sensor.wican_device_hv_t_3",
+            "sensor.wican_device_hv_t_4"
+          ],
+          "grid_options": {
+            "columns": "full",
+            "rows": "auto"
+          }
         },
         {
           "type": "tile",
-          "entity": "sensor.wican_device_hv_t_1",
-          "name": "Modul 1",
+          "entity": "sensor.wican_device_hv_v",
+          "name": "HV-Gesamtspannung",
           "grid_options": {
             "columns": 6,
             "rows": 1
@@ -94,38 +165,197 @@
         },
         {
           "type": "tile",
-          "entity": "sensor.wican_device_hv_t_2",
-          "name": "Modul 2",
+          "entity": "sensor.wican_device_batt_temp",
+          "name": "Batterietemperatur",
           "grid_options": {
             "columns": 6,
             "rows": 1
           }
+        }
+      ]
+    },
+    {
+      "type": "grid",
+      "column_span": 2,
+      "cards": [
+        {
+          "type": "heading",
+          "heading": "Zellspannungsverteilung",
+          "icon": "mdi:chart-bar"
         },
         {
-          "type": "tile",
-          "entity": "sensor.wican_device_hv_t_3",
-          "name": "Modul 3",
+          "type": "custom:plotly-graph",
+          "title": "Einzelzellspannungen · aktueller Empfang",
+          "raw_plotly_config": true,
+          "refresh_interval": 10,
+          "hours_to_show": 0.1,
+          "entities": [
+            {
+              "entity": "sensor.wican_device_hv_v",
+              "name": "Zellspannung",
+              "type": "bar",
+              "x": "$ex Array.from({length:96},(_,i)=>i+1)",
+              "y": "$ex Array.from({length:96},(_,i)=>{const s=hass.states[\"sensor.wican_device_hv_c_v_\"+String(i+1).padStart(3,\"0\")];const v=Number(s?.state);const age=Date.now()-Date.parse(s?.last_reported||s?.last_updated||\"\");return hass.states[\"binary_sensor.wican_device_ecu_status\"]?.state===\"on\" && s && Number.isFinite(v) && v>=2 && v<=5 && age>=0 && age<=120000 ? v : null;})",
+              "marker": {
+                "color": "#579aab"
+              },
+              "hovertemplate": "Zelle %{x}: %{y:.3f} V<extra></extra>"
+            }
+          ],
+          "layout": {
+            "height": 350,
+            "showlegend": false,
+            "margin": {
+              "l": 55,
+              "r": 12,
+              "t": 12,
+              "b": 48
+            },
+            "xaxis": {
+              "type": "linear",
+              "range": [
+                0.5,
+                96.5
+              ],
+              "title": "Zellennummer",
+              "dtick": 8
+            },
+            "yaxis": {
+              "title": "Spannung (V)",
+              "range": [
+                2,
+                5
+              ],
+              "tickformat": ".3f"
+            }
+          },
+          "config": {
+            "displayModeBar": true,
+            "responsive": true,
+            "scrollZoom": false
+          },
           "grid_options": {
-            "columns": 6,
-            "rows": 1
+            "columns": "full",
+            "rows": 6
           }
+        }
+      ]
+    },
+    {
+      "type": "grid",
+      "column_span": 2,
+      "cards": [
+        {
+          "type": "heading",
+          "heading": "Einzelwerte 001–096",
+          "icon": "mdi:table"
         },
         {
-          "type": "tile",
-          "entity": "sensor.wican_device_hv_t_4",
-          "name": "Modul 4",
+          "type": "markdown",
+          "title": "Zellspannungen in Volt",
+          "content": "{% set now_s = as_timestamp(now()) %}\n{% macro valid(id) -%}\n{%- set s = states(id) -%}\n{%- if is_state('binary_sensor.wican_device_ecu_status','on') and is_number(s) and states[id] is defined and states[id] is not none and 0 <= now_s - as_timestamp(states[id].last_reported,0) <= 120 -%}1{%- else -%}0{%- endif -%}\n{%- endmacro %}\n| Zelle | V | Zelle | V |\n|---:|---:|---:|---:|\n{% for i in range(1,49) -%}\n|{% for n in [i,i+48] %}{% set id='sensor.wican_device_hv_c_v_%03d'|format(n) %} {{ '%03d'|format(n) }} | {{ '%.3f'|format(states(id)|float) if valid(id)=='1' and 2 <= states(id)|float <= 5 else '—' }} |{% endfor %}\n{% endfor -%}",
+          "entity_id": [
+            "binary_sensor.wican_device_ecu_status",
+            "sensor.wican_device_hv_c_v_001",
+            "sensor.wican_device_hv_c_v_002",
+            "sensor.wican_device_hv_c_v_003",
+            "sensor.wican_device_hv_c_v_004",
+            "sensor.wican_device_hv_c_v_005",
+            "sensor.wican_device_hv_c_v_006",
+            "sensor.wican_device_hv_c_v_007",
+            "sensor.wican_device_hv_c_v_008",
+            "sensor.wican_device_hv_c_v_009",
+            "sensor.wican_device_hv_c_v_010",
+            "sensor.wican_device_hv_c_v_011",
+            "sensor.wican_device_hv_c_v_012",
+            "sensor.wican_device_hv_c_v_013",
+            "sensor.wican_device_hv_c_v_014",
+            "sensor.wican_device_hv_c_v_015",
+            "sensor.wican_device_hv_c_v_016",
+            "sensor.wican_device_hv_c_v_017",
+            "sensor.wican_device_hv_c_v_018",
+            "sensor.wican_device_hv_c_v_019",
+            "sensor.wican_device_hv_c_v_020",
+            "sensor.wican_device_hv_c_v_021",
+            "sensor.wican_device_hv_c_v_022",
+            "sensor.wican_device_hv_c_v_023",
+            "sensor.wican_device_hv_c_v_024",
+            "sensor.wican_device_hv_c_v_025",
+            "sensor.wican_device_hv_c_v_026",
+            "sensor.wican_device_hv_c_v_027",
+            "sensor.wican_device_hv_c_v_028",
+            "sensor.wican_device_hv_c_v_029",
+            "sensor.wican_device_hv_c_v_030",
+            "sensor.wican_device_hv_c_v_031",
+            "sensor.wican_device_hv_c_v_032",
+            "sensor.wican_device_hv_c_v_033",
+            "sensor.wican_device_hv_c_v_034",
+            "sensor.wican_device_hv_c_v_035",
+            "sensor.wican_device_hv_c_v_036",
+            "sensor.wican_device_hv_c_v_037",
+            "sensor.wican_device_hv_c_v_038",
+            "sensor.wican_device_hv_c_v_039",
+            "sensor.wican_device_hv_c_v_040",
+            "sensor.wican_device_hv_c_v_041",
+            "sensor.wican_device_hv_c_v_042",
+            "sensor.wican_device_hv_c_v_043",
+            "sensor.wican_device_hv_c_v_044",
+            "sensor.wican_device_hv_c_v_045",
+            "sensor.wican_device_hv_c_v_046",
+            "sensor.wican_device_hv_c_v_047",
+            "sensor.wican_device_hv_c_v_048",
+            "sensor.wican_device_hv_c_v_049",
+            "sensor.wican_device_hv_c_v_050",
+            "sensor.wican_device_hv_c_v_051",
+            "sensor.wican_device_hv_c_v_052",
+            "sensor.wican_device_hv_c_v_053",
+            "sensor.wican_device_hv_c_v_054",
+            "sensor.wican_device_hv_c_v_055",
+            "sensor.wican_device_hv_c_v_056",
+            "sensor.wican_device_hv_c_v_057",
+            "sensor.wican_device_hv_c_v_058",
+            "sensor.wican_device_hv_c_v_059",
+            "sensor.wican_device_hv_c_v_060",
+            "sensor.wican_device_hv_c_v_061",
+            "sensor.wican_device_hv_c_v_062",
+            "sensor.wican_device_hv_c_v_063",
+            "sensor.wican_device_hv_c_v_064",
+            "sensor.wican_device_hv_c_v_065",
+            "sensor.wican_device_hv_c_v_066",
+            "sensor.wican_device_hv_c_v_067",
+            "sensor.wican_device_hv_c_v_068",
+            "sensor.wican_device_hv_c_v_069",
+            "sensor.wican_device_hv_c_v_070",
+            "sensor.wican_device_hv_c_v_071",
+            "sensor.wican_device_hv_c_v_072",
+            "sensor.wican_device_hv_c_v_073",
+            "sensor.wican_device_hv_c_v_074",
+            "sensor.wican_device_hv_c_v_075",
+            "sensor.wican_device_hv_c_v_076",
+            "sensor.wican_device_hv_c_v_077",
+            "sensor.wican_device_hv_c_v_078",
+            "sensor.wican_device_hv_c_v_079",
+            "sensor.wican_device_hv_c_v_080",
+            "sensor.wican_device_hv_c_v_081",
+            "sensor.wican_device_hv_c_v_082",
+            "sensor.wican_device_hv_c_v_083",
+            "sensor.wican_device_hv_c_v_084",
+            "sensor.wican_device_hv_c_v_085",
+            "sensor.wican_device_hv_c_v_086",
+            "sensor.wican_device_hv_c_v_087",
+            "sensor.wican_device_hv_c_v_088",
+            "sensor.wican_device_hv_c_v_089",
+            "sensor.wican_device_hv_c_v_090",
+            "sensor.wican_device_hv_c_v_091",
+            "sensor.wican_device_hv_c_v_092",
+            "sensor.wican_device_hv_c_v_093",
+            "sensor.wican_device_hv_c_v_094",
+            "sensor.wican_device_hv_c_v_095",
+            "sensor.wican_device_hv_c_v_096"
+          ],
           "grid_options": {
-            "columns": 6,
-            "rows": 1
-          }
-        },
-        {
-          "type": "tile",
-          "entity": "sensor.wican_device_inverter_temp",
-          "name": "Wechselrichtertemperatur",
-          "grid_options": {
-            "columns": 6,
-            "rows": 1
+            "columns": "full",
+            "rows": "auto"
           }
         }
       ]

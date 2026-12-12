@@ -200,3 +200,7 @@ Sources: OVMS renault_kangoo_polls and IncomingLBC in vehicle_renaultzoe.cpp; Wi
 
 ### v0.12 completion before publication
 OVMS Kangoo EVC decoder case 0x33F6 explicitly subtracts 40 from CAN_BYTE(0) and skips raw zero. Added INVERTER_TEMP PID 2233F6, B4-40, min -39 rejects raw 0, max 215 follows byte encoding; 60s. The four LBC temperature values remain provisional raw OVMS mapping. Individual LBC values now expire at 75s in the HTTP/webhook snapshot even if polling stops, in addition to immediate invalidation on failed group. Summary requires both complete fresh groups. Live HA dashboard not installed, entity IDs are anticipated. Initial build 49031895352 superseded before release; new build with same unpublished v0.12 is the intended release. No vehicle requests made.
+
+
+### Home Assistant battery diagnostics dashboard preparation
+Installed and read back new Batteriediagnose view in existing kangoo-ze33 dashboard, preserved all other views. Existing Plotly resource used for current cell bar chart. Expected future entity names derived from v0.12 profile; no placeholder sensors created, missing/invalid/older HA receipts shown as unavailable, summary only complete and firmware summary received. HA receipt age is not exact vehicle measurement timestamp. All 96 cell entities not yet present; real rendering and naming/precision/availability acceptance pending vehicle-validated firmware. No CAN/polling/firmware changes. Dashboard files synchronized from live readback.

@@ -1,0 +1,912 @@
+{
+  "views": [
+    {
+      "title": "Aktuell",
+      "path": "aktuell",
+      "icon": "mdi:car-electric",
+      "type": "sections",
+      "max_columns": 2,
+      "sections": [
+        {
+          "type": "grid",
+          "cards": [
+            {
+              "type": "heading",
+              "heading": "Fahrzeug · Renault Kangoo Z.E. 33",
+              "icon": "mdi:car-electric"
+            },
+            {
+              "type": "tile",
+              "entity": "sensor.evcc_kangoo_vehicle_capacity",
+              "name": "Nennkapazität (evcc)",
+              "grid_options": {
+                "columns": 6
+              }
+            },
+            {
+              "type": "tile",
+              "entity": "sensor.evcc_kangoo_limit_soc",
+              "name": "Ladelimit (evcc)",
+              "grid_options": {
+                "columns": 6
+              }
+            },
+            {
+              "type": "tile",
+              "entity": "sensor.evcc_kangoo_min_soc",
+              "name": "Mindest-SoC (evcc)",
+              "grid_options": {
+                "columns": 6
+              }
+            }
+          ]
+        },
+        {
+          "type": "grid",
+          "cards": [
+            {
+              "type": "heading",
+              "heading": "Live-Fahrzeugdaten",
+              "icon": "mdi:battery-charging"
+            },
+            {
+              "type": "markdown",
+              "content": "**SoC-Messung vorbereitet.** Die normale Firmware bleibt passiv. Der Sensor zeigt erst einen Wert nach einer gültigen Fahrzeugantwort; keine simulierten Fahrzeugdaten. Reichweite, HV-Spannung, HV-Strom und Leistung folgen nach Validierung."
+            },
+            {
+              "type": "tile",
+              "entity": "sensor.kangoo_obd_soc",
+              "name": "Batterieladezustand (OBD)",
+              "grid_options": {
+                "columns": 12
+              },
+              "icon": "mdi:battery"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Batterie",
+      "path": "batterie",
+      "icon": "mdi:battery-heart-variant",
+      "type": "sections",
+      "max_columns": 2,
+      "sections": [
+        {
+          "type": "grid",
+          "cards": [
+            {
+              "type": "heading",
+              "heading": "Hochvoltbatterie",
+              "icon": "mdi:battery"
+            },
+            {
+              "type": "markdown",
+              "content": "Noch keine validierten BMS-Messwerte. Vorgesehen: SoH, Packspannung, Strom, Temperatur sowie Zellspannungen, Minimum, Maximum und Differenz. Anzahl und Zuordnung der Zellen müssen am Kangoo bestätigt werden."
+            },
+            {
+              "type": "tile",
+              "entity": "sensor.kangoo_obd_soc",
+              "name": "SoC (OBD)",
+              "grid_options": {
+                "columns": 12
+              },
+              "icon": "mdi:battery"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Historie",
+      "path": "historie",
+      "icon": "mdi:chart-line",
+      "type": "sections",
+      "max_columns": 2,
+      "sections": [
+        {
+          "type": "grid",
+          "cards": [
+            {
+              "type": "heading",
+              "heading": "Ladeenergie (evcc)",
+              "icon": "mdi:chart-line"
+            },
+            {
+              "type": "history-graph",
+              "title": "Kumulierte Ladeenergie",
+              "hours_to_show": 168,
+              "entities": [
+                "sensor.evcc_cstotal_kangoo_charging_sessions_vehicle_chargedenergy"
+              ],
+              "grid_options": {
+                "columns": "full",
+                "rows": 5
+              }
+            }
+          ]
+        },
+        {
+          "type": "grid",
+          "cards": [
+            {
+              "type": "heading",
+              "heading": "Batterieverlauf (WiCAN)",
+              "icon": "mdi:chart-timeline-variant"
+            },
+            {
+              "type": "history-graph",
+              "title": "SoC · 24 Stunden",
+              "hours_to_show": 24,
+              "entities": [
+                {
+                  "entity": "sensor.kangoo_obd_soc",
+                  "name": "Batterieladezustand"
+                }
+              ],
+              "grid_options": {
+                "columns": "full",
+                "rows": 5
+              }
+            }
+          ]
+        },
+        {
+          "type": "grid",
+          "cards": [
+            {
+              "type": "heading",
+              "heading": "WLAN-Signalqualität",
+              "icon": "mdi:wifi"
+            },
+            {
+              "type": "tile",
+              "entity": "sensor.kangoo_wlan_signalstarke",
+              "name": "Aktueller RSSI"
+            },
+            {
+              "type": "custom:apexcharts-card",
+              "header": {
+                "show": true,
+                "title": "WLAN-Signalstärke · 24 Stunden",
+                "show_states": true
+              },
+              "graph_span": "24h",
+              "yaxis": [
+                {
+                  "min": -100,
+                  "max": -30,
+                  "decimals": 0
+                }
+              ],
+              "series": [
+                {
+                  "entity": "sensor.kangoo_wlan_signalstarke",
+                  "name": "RSSI",
+                  "type": "line",
+                  "stroke_width": 2,
+                  "extend_to": false,
+                  "curve": "straight"
+                }
+              ],
+              "grid_options": {
+                "columns": "full",
+                "rows": 5
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Ladevorgänge",
+      "path": "laden",
+      "icon": "mdi:ev-station",
+      "type": "sections",
+      "max_columns": 2,
+      "sections": [
+        {
+          "type": "grid",
+          "cards": [
+            {
+              "type": "heading",
+              "heading": "Bisherige Ladevorgänge · evcc",
+              "icon": "mdi:ev-station"
+            },
+            {
+              "type": "tile",
+              "entity": "sensor.evcc_cstotal_kangoo_charging_sessions_vehicle_chargedenergy",
+              "name": "Energie gesamt"
+            },
+            {
+              "type": "tile",
+              "entity": "sensor.evcc_cstotal_kangoo_charging_sessions_vehicle_chargeduration",
+              "name": "Ladedauer gesamt"
+            },
+            {
+              "type": "tile",
+              "entity": "sensor.evcc_cstotal_kangoo_charging_sessions_vehicle_cost",
+              "name": "Kosten gesamt"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Diagnose",
+      "path": "diagnose",
+      "icon": "mdi:lan-connect",
+      "type": "sections",
+      "max_columns": 2,
+      "sections": [
+        {
+          "type": "grid",
+          "cards": [
+            {
+              "type": "heading",
+              "heading": "LILYGO / WiCAN",
+              "icon": "mdi:chip"
+            },
+            {
+              "type": "markdown",
+              "content": "**WiCAN-Integration · LILYGO**\n\nFirmware laut HA-Geräteregister: **{{ device_attr(device_id('sensor.wican_device_wifi_rssi'), 'sw_version') or 'unbekannt' }}**\n\nLokale Webhook-Telemetrie aktiv; SoC-Prüfstand-Build getrennt von der passiven Standardfirmware.\n\n[Projektstatus und Git-Commits](https://github.com/alexseuf/wican-kangoo-ze33/blob/main/STATUS.md)"
+            },
+            {
+              "type": "tile",
+              "entity": "device_tracker.heidelbridge",
+              "name": "WLAN-Erreichbarkeit (FRITZ!Box)",
+              "grid_options": {
+                "columns": 6
+              },
+              "tap_action": {
+                "action": "more-info"
+              }
+            },
+            {
+              "type": "tile",
+              "entity": "binary_sensor.wican_device_ecu_status",
+              "name": "ECU-Kommunikation",
+              "grid_options": {
+                "columns": 6
+              },
+              "tap_action": {
+                "action": "more-info"
+              }
+            },
+            {
+              "type": "tile",
+              "entity": "sensor.wican_device_batt_voltage",
+              "name": "Adapter-Bordnetzspannung",
+              "grid_options": {
+                "columns": 6
+              },
+              "tap_action": {
+                "action": "more-info"
+              }
+            },
+            {
+              "type": "tile",
+              "entity": "sensor.wican_device_uptime",
+              "name": "Betriebsdauer",
+              "grid_options": {
+                "columns": 6
+              },
+              "tap_action": {
+                "action": "more-info"
+              }
+            },
+            {
+              "type": "tile",
+              "entity": "sensor.wican_device_wifi_mode",
+              "name": "WLAN-Modus",
+              "grid_options": {
+                "columns": 6
+              },
+              "tap_action": {
+                "action": "more-info"
+              }
+            },
+            {
+              "type": "tile",
+              "entity": "binary_sensor.wican_device_ble_status",
+              "name": "Bluetooth",
+              "grid_options": {
+                "columns": 6
+              },
+              "tap_action": {
+                "action": "more-info"
+              }
+            },
+            {
+              "type": "tile",
+              "entity": "sensor.wican_device_vpn_status",
+              "name": "VPN-Status",
+              "grid_options": {
+                "columns": 6
+              },
+              "tap_action": {
+                "action": "more-info"
+              }
+            },
+            {
+              "type": "tile",
+              "entity": "sensor.kangoo_wlan_signalstarke",
+              "name": "WLAN-Signalstärke (RSSI)",
+              "icon": "mdi:wifi",
+              "grid_options": {
+                "columns": 6
+              },
+              "tap_action": {
+                "action": "more-info"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Einstellungen",
+      "path": "einstellungen",
+      "icon": "mdi:cog",
+      "type": "sections",
+      "max_columns": 2,
+      "sections": [
+        {
+          "type": "grid",
+          "cards": [
+            {
+              "type": "heading",
+              "heading": "Ladeeinstellungen (evcc)",
+              "icon": "mdi:battery-charging"
+            },
+            {
+              "type": "tile",
+              "entity": "sensor.evcc_kangoo_limit_soc",
+              "name": "Ladelimit"
+            },
+            {
+              "type": "tile",
+              "entity": "sensor.evcc_kangoo_min_soc",
+              "name": "Mindest-SoC"
+            }
+          ]
+        },
+        {
+          "type": "grid",
+          "cards": [
+            {
+              "type": "heading",
+              "heading": "WiCAN-Einstellungen",
+              "icon": "mdi:cog"
+            },
+            {
+              "type": "markdown",
+              "content": "**Aktive Fahrzeugabfragen gesperrt.** Der gesonderte Prüfstand-Build erlaubt eine einmalige USB-Seriell bestätigte SoC-Abfrage am isolierten CAN-Prüfstand. Kein automatischer Abfrageintervall und keine CAN-Steuerbefehle in diesem Dashboard."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "OBD-Messwerte",
+      "path": "obd-messwerte",
+      "icon": "mdi:car-connected",
+      "type": "sections",
+      "max_columns": 2,
+      "sections": [
+        {
+          "type": "grid",
+          "cards": [
+            {
+              "type": "heading",
+              "heading": "Batterie und Bordnetz"
+            },
+            {
+              "type": "tile",
+              "entity": "sensor.wican_device_soc",
+              "name": "Ladestand",
+              "grid_options": {
+                "columns": 6,
+                "rows": 1
+              }
+            },
+            {
+              "type": "tile",
+              "entity": "sensor.wican_device_soh",
+              "name": "Batteriezustand",
+              "grid_options": {
+                "columns": 6,
+                "rows": 1
+              }
+            },
+            {
+              "type": "tile",
+              "entity": "sensor.wican_device_batt_temp",
+              "name": "Batterietemperatur",
+              "grid_options": {
+                "columns": 6,
+                "rows": 1
+              }
+            },
+            {
+              "type": "tile",
+              "entity": "sensor.wican_device_hv_v",
+              "name": "Hochvoltspannung",
+              "grid_options": {
+                "columns": 6,
+                "rows": 1
+              }
+            },
+            {
+              "type": "tile",
+              "entity": "sensor.wican_device_hv_a",
+              "name": "Hochvoltstrom",
+              "grid_options": {
+                "columns": 6,
+                "rows": 1
+              }
+            },
+            {
+              "type": "tile",
+              "entity": "sensor.wican_device_lv_v",
+              "name": "12-V-Bordnetzspannung",
+              "grid_options": {
+                "columns": 6,
+                "rows": 1
+              }
+            },
+            {
+              "type": "tile",
+              "entity": "sensor.wican_device_lv_a",
+              "name": "12-V-Strom",
+              "grid_options": {
+                "columns": 6,
+                "rows": 1
+              }
+            },
+            {
+              "type": "history-graph",
+              "title": "Ladestand · letzte 24 Stunden",
+              "hours_to_show": 24,
+              "entities": [
+                {
+                  "entity": "sensor.wican_device_soc",
+                  "name": "Ladestand"
+                }
+              ],
+              "grid_options": {
+                "columns": "full",
+                "rows": 4
+              }
+            }
+          ]
+        },
+        {
+          "type": "grid",
+          "cards": [
+            {
+              "type": "heading",
+              "heading": "Fahrzeugdaten"
+            },
+            {
+              "type": "tile",
+              "entity": "sensor.wican_device_range",
+              "name": "Reichweite",
+              "grid_options": {
+                "columns": 6,
+                "rows": 1
+              }
+            },
+            {
+              "type": "tile",
+              "entity": "sensor.wican_device_odometer",
+              "name": "Kilometerstand",
+              "grid_options": {
+                "columns": 6,
+                "rows": 1
+              }
+            },
+            {
+              "type": "markdown",
+              "title": "Verfügbare Entladeenergie",
+              "entity_id": [
+                "sensor.wican_device_hv_av"
+              ],
+              "grid_options": {
+                "columns": 6,
+                "rows": "auto"
+              },
+              "content": "{% set value = states('sensor.wican_device_hv_av') %}\n{% if is_number(value) %}{{ value | replace('.', ',') }} kWh{% else %}Unbekannt{% endif %}"
+            },
+            {
+              "type": "markdown",
+              "title": "Letzter Messwert-Empfang",
+              "entity_id": [
+                "sensor.wican_device_soc",
+                "sensor.wican_device_soh",
+                "sensor.wican_device_batt_temp",
+                "sensor.wican_device_hv_a",
+                "sensor.wican_device_lv_v",
+                "sensor.wican_device_lv_a",
+                "sensor.wican_device_range",
+                "sensor.wican_device_odometer",
+                "sensor.wican_device_hv_av",
+                "sensor.wican_device_hv_v"
+              ],
+              "grid_options": {
+                "columns": "full",
+                "rows": "auto"
+              },
+              "content": "{% set jetzt = as_timestamp(now()) %}\n{% set messwerte = [[\"sensor.wican_device_soc\",\"Ladestand\"],[\"sensor.wican_device_soh\",\"Batteriezustand\"],[\"sensor.wican_device_batt_temp\",\"Batterietemperatur\"],[\"sensor.wican_device_hv_v\",\"Hochvoltspannung\"],[\"sensor.wican_device_hv_a\",\"Hochvoltstrom\"],[\"sensor.wican_device_lv_v\",\"12-V-Bordnetzspannung\"],[\"sensor.wican_device_lv_a\",\"12-V-Strom\"],[\"sensor.wican_device_range\",\"Reichweite\"],[\"sensor.wican_device_odometer\",\"Kilometerstand\"],[\"sensor.wican_device_hv_av\",\"Verfügbare Entladeenergie\"]] %}\n| Messwert | Zuletzt empfangen |\n| :--- | :--- |\n{% for id, name in messwerte -%}\n| {{ name }} | {% if has_value(id) and is_number(states(id)) %}{{ ([0, jetzt - as_timestamp(states[id].last_reported)] | max) | int }} s{% elif id == 'sensor.wican_device_soc' %}Kein aktueller Wert · siehe Verlauf{% else %}Kein aktueller Wert{% endif %} |\n{% endfor -%}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Batteriediagnose",
+      "path": "batteriediagnose",
+      "icon": "mdi:battery-heart-variant",
+      "type": "sections",
+      "max_columns": 2,
+      "sections": [
+        {
+          "type": "grid",
+          "cards": [
+            {
+              "type": "heading",
+              "heading": "Zellstatistik",
+              "icon": "mdi:battery-check"
+            },
+            {
+              "type": "markdown",
+              "title": "Aktueller Zellstatus",
+              "content": "{% set now_s = as_timestamp(now()) %}\n{% macro valid(id) -%}\n{%- set s = states(id) -%}\n{%- if is_state('binary_sensor.wican_device_ecu_status','on') and is_number(s) and states[id] is defined and states[id] is not none and 0 <= now_s - as_timestamp(states[id].last_reported,0) <= 120 -%}1{%- else -%}0{%- endif -%}\n{%- endmacro %}\n{% set summary_ids=[\"sensor.wican_device_hv_c_v_min\",\"sensor.wican_device_hv_c_v_max\",\"sensor.wican_device_hv_c_v_avg\",\"sensor.wican_device_hv_c_v_delta_mv\",\"sensor.wican_device_hv_c_v_min_no\",\"sensor.wican_device_hv_c_v_max_no\"] %}\n{% set ns=namespace(count=0, volts=[]) %}\n{% for i in range(1,97) %}\n{% set id='sensor.wican_device_hv_c_v_%03d'|format(i) %}\n{% if valid(id)=='1' and 2 <= states(id)|float <= 5 %}\n{% set ns.count=ns.count+1 %}{% set ns.volts=ns.volts+[(i,states(id)|float)] %}\n{% endif %}\n{% endfor %}\n**Empfangene Zellwerte: {{ ns.count }} / 96**\n\n{% if ns.count == 0 %}\nNoch keine aktuellen Zellspannungen empfangen. Das experimentelle Zellprofil muss nach erfolgreicher Firmware- und Fahrzeugprüfung ausgewählt werden.\n{% elif ns.count < 96 %}\nTeilantwort: Zellstatistik erst bei vollständigem Datensatz.\n{% elif summary_ids | length == 6 and (summary_ids | map('states') | select('is_number') | list | count == 6) and valid(summary_ids[0])=='1' and valid(summary_ids[1])=='1' and valid(summary_ids[2])=='1' and valid(summary_ids[3])=='1' and valid(summary_ids[4])=='1' and valid(summary_ids[5])=='1' %}\n| Kennwert | Wert |\n|:---|---:|\n| Minimum | {{ '%.3f'|format(states(summary_ids[0])|float) }} V · Zelle {{ states(summary_ids[4])|int }} |\n| Maximum | {{ '%.3f'|format(states(summary_ids[1])|float) }} V · Zelle {{ states(summary_ids[5])|int }} |\n| Durchschnitt | {{ '%.3f'|format(states(summary_ids[2])|float) }} V |\n| Differenz | {{ states(summary_ids[3])|int }} mV |\n| Summe der Zellwerte | {{ '%.3f'|format(ns.volts|map(attribute=1)|sum) }} V |\n{% else %}\nAlle 96 Einzelwerte empfangen; gültige gemeinsame Firmware-Zellstatistik noch nicht verfügbar.\n{% endif %}\n\n*HA-Empfangsalter maximal 120 s; dies ist kein Nachweis des exakten Messzeitpunkts im Fahrzeug.*",
+              "entity_id": [
+                "binary_sensor.wican_device_ecu_status",
+                "sensor.wican_device_hv_c_v_001",
+                "sensor.wican_device_hv_c_v_002",
+                "sensor.wican_device_hv_c_v_003",
+                "sensor.wican_device_hv_c_v_004",
+                "sensor.wican_device_hv_c_v_005",
+                "sensor.wican_device_hv_c_v_006",
+                "sensor.wican_device_hv_c_v_007",
+                "sensor.wican_device_hv_c_v_008",
+                "sensor.wican_device_hv_c_v_009",
+                "sensor.wican_device_hv_c_v_010",
+                "sensor.wican_device_hv_c_v_011",
+                "sensor.wican_device_hv_c_v_012",
+                "sensor.wican_device_hv_c_v_013",
+                "sensor.wican_device_hv_c_v_014",
+                "sensor.wican_device_hv_c_v_015",
+                "sensor.wican_device_hv_c_v_016",
+                "sensor.wican_device_hv_c_v_017",
+                "sensor.wican_device_hv_c_v_018",
+                "sensor.wican_device_hv_c_v_019",
+                "sensor.wican_device_hv_c_v_020",
+                "sensor.wican_device_hv_c_v_021",
+                "sensor.wican_device_hv_c_v_022",
+                "sensor.wican_device_hv_c_v_023",
+                "sensor.wican_device_hv_c_v_024",
+                "sensor.wican_device_hv_c_v_025",
+                "sensor.wican_device_hv_c_v_026",
+                "sensor.wican_device_hv_c_v_027",
+                "sensor.wican_device_hv_c_v_028",
+                "sensor.wican_device_hv_c_v_029",
+                "sensor.wican_device_hv_c_v_030",
+                "sensor.wican_device_hv_c_v_031",
+                "sensor.wican_device_hv_c_v_032",
+                "sensor.wican_device_hv_c_v_033",
+                "sensor.wican_device_hv_c_v_034",
+                "sensor.wican_device_hv_c_v_035",
+                "sensor.wican_device_hv_c_v_036",
+                "sensor.wican_device_hv_c_v_037",
+                "sensor.wican_device_hv_c_v_038",
+                "sensor.wican_device_hv_c_v_039",
+                "sensor.wican_device_hv_c_v_040",
+                "sensor.wican_device_hv_c_v_041",
+                "sensor.wican_device_hv_c_v_042",
+                "sensor.wican_device_hv_c_v_043",
+                "sensor.wican_device_hv_c_v_044",
+                "sensor.wican_device_hv_c_v_045",
+                "sensor.wican_device_hv_c_v_046",
+                "sensor.wican_device_hv_c_v_047",
+                "sensor.wican_device_hv_c_v_048",
+                "sensor.wican_device_hv_c_v_049",
+                "sensor.wican_device_hv_c_v_050",
+                "sensor.wican_device_hv_c_v_051",
+                "sensor.wican_device_hv_c_v_052",
+                "sensor.wican_device_hv_c_v_053",
+                "sensor.wican_device_hv_c_v_054",
+                "sensor.wican_device_hv_c_v_055",
+                "sensor.wican_device_hv_c_v_056",
+                "sensor.wican_device_hv_c_v_057",
+                "sensor.wican_device_hv_c_v_058",
+                "sensor.wican_device_hv_c_v_059",
+                "sensor.wican_device_hv_c_v_060",
+                "sensor.wican_device_hv_c_v_061",
+                "sensor.wican_device_hv_c_v_062",
+                "sensor.wican_device_hv_c_v_063",
+                "sensor.wican_device_hv_c_v_064",
+                "sensor.wican_device_hv_c_v_065",
+                "sensor.wican_device_hv_c_v_066",
+                "sensor.wican_device_hv_c_v_067",
+                "sensor.wican_device_hv_c_v_068",
+                "sensor.wican_device_hv_c_v_069",
+                "sensor.wican_device_hv_c_v_070",
+                "sensor.wican_device_hv_c_v_071",
+                "sensor.wican_device_hv_c_v_072",
+                "sensor.wican_device_hv_c_v_073",
+                "sensor.wican_device_hv_c_v_074",
+                "sensor.wican_device_hv_c_v_075",
+                "sensor.wican_device_hv_c_v_076",
+                "sensor.wican_device_hv_c_v_077",
+                "sensor.wican_device_hv_c_v_078",
+                "sensor.wican_device_hv_c_v_079",
+                "sensor.wican_device_hv_c_v_080",
+                "sensor.wican_device_hv_c_v_081",
+                "sensor.wican_device_hv_c_v_082",
+                "sensor.wican_device_hv_c_v_083",
+                "sensor.wican_device_hv_c_v_084",
+                "sensor.wican_device_hv_c_v_085",
+                "sensor.wican_device_hv_c_v_086",
+                "sensor.wican_device_hv_c_v_087",
+                "sensor.wican_device_hv_c_v_088",
+                "sensor.wican_device_hv_c_v_089",
+                "sensor.wican_device_hv_c_v_090",
+                "sensor.wican_device_hv_c_v_091",
+                "sensor.wican_device_hv_c_v_092",
+                "sensor.wican_device_hv_c_v_093",
+                "sensor.wican_device_hv_c_v_094",
+                "sensor.wican_device_hv_c_v_095",
+                "sensor.wican_device_hv_c_v_096",
+                "sensor.wican_device_hv_c_v_min",
+                "sensor.wican_device_hv_c_v_max",
+                "sensor.wican_device_hv_c_v_avg",
+                "sensor.wican_device_hv_c_v_delta_mv",
+                "sensor.wican_device_hv_c_v_min_no",
+                "sensor.wican_device_hv_c_v_max_no"
+              ],
+              "grid_options": {
+                "columns": "full",
+                "rows": "auto"
+              }
+            }
+          ]
+        },
+        {
+          "type": "grid",
+          "cards": [
+            {
+              "type": "heading",
+              "heading": "Temperaturen und Gesamtspannung",
+              "icon": "mdi:thermometer"
+            },
+            {
+              "type": "markdown",
+              "title": "Temperaturen",
+              "content": "{% set now_s = as_timestamp(now()) %}\n{% macro valid(id) -%}\n{%- set s = states(id) -%}\n{%- if is_state('binary_sensor.wican_device_ecu_status','on') and is_number(s) and states[id] is defined and states[id] is not none and 0 <= now_s - as_timestamp(states[id].last_reported,0) <= 120 -%}1{%- else -%}0{%- endif -%}\n{%- endmacro %}\n| Messpunkt | Temperatur |\n|:---|---:|\n{% for id,name in [[\"sensor.wican_device_inverter_temp\",\"Wechselrichter\"],[\"sensor.wican_device_hv_t_1\",\"Batteriemodul 1\"],[\"sensor.wican_device_hv_t_2\",\"Batteriemodul 2\"],[\"sensor.wican_device_hv_t_3\",\"Batteriemodul 3\"],[\"sensor.wican_device_hv_t_4\",\"Batteriemodul 4\"]] -%}\n| {{ name }} | {{ '%.1f °C'|format(states(id)|float) if valid(id)=='1' else '—' }} |\n{% endfor -%}\n\n*Modultemperatur-Zuordnung und Skalierung am Kangoo noch zu bestätigen.*",
+              "entity_id": [
+                "binary_sensor.wican_device_ecu_status",
+                "sensor.wican_device_inverter_temp",
+                "sensor.wican_device_hv_t_1",
+                "sensor.wican_device_hv_t_2",
+                "sensor.wican_device_hv_t_3",
+                "sensor.wican_device_hv_t_4"
+              ],
+              "grid_options": {
+                "columns": "full",
+                "rows": "auto"
+              }
+            },
+            {
+              "type": "tile",
+              "entity": "sensor.wican_device_hv_v",
+              "name": "HV-Gesamtspannung",
+              "grid_options": {
+                "columns": 6,
+                "rows": 1
+              }
+            },
+            {
+              "type": "tile",
+              "entity": "sensor.wican_device_batt_temp",
+              "name": "Batterietemperatur",
+              "grid_options": {
+                "columns": 6,
+                "rows": 1
+              }
+            }
+          ]
+        },
+        {
+          "type": "grid",
+          "column_span": 2,
+          "cards": [
+            {
+              "type": "heading",
+              "heading": "Zellspannungsverteilung",
+              "icon": "mdi:chart-bar"
+            },
+            {
+              "type": "custom:plotly-graph",
+              "title": "Einzelzellspannungen · aktueller Empfang",
+              "raw_plotly_config": true,
+              "refresh_interval": 10,
+              "hours_to_show": 0.1,
+              "entities": [
+                {
+                  "entity": "sensor.wican_device_hv_v",
+                  "name": "Zellspannung",
+                  "type": "bar",
+                  "x": "$ex Array.from({length:96},(_,i)=>i+1)",
+                  "y": "$ex Array.from({length:96},(_,i)=>{const s=hass.states[\"sensor.wican_device_hv_c_v_\"+String(i+1).padStart(3,\"0\")];const v=Number(s?.state);const age=Date.now()-Date.parse(s?.last_reported||s?.last_updated||\"\");return hass.states[\"binary_sensor.wican_device_ecu_status\"]?.state===\"on\" && s && Number.isFinite(v) && v>=2 && v<=5 && age>=0 && age<=120000 ? v : null;})",
+                  "marker": {
+                    "color": "#579aab"
+                  },
+                  "hovertemplate": "Zelle %{x}: %{y:.3f} V<extra></extra>"
+                }
+              ],
+              "layout": {
+                "height": 350,
+                "showlegend": false,
+                "margin": {
+                  "l": 55,
+                  "r": 12,
+                  "t": 12,
+                  "b": 48
+                },
+                "xaxis": {
+                  "type": "linear",
+                  "range": [
+                    0.5,
+                    96.5
+                  ],
+                  "title": "Zellennummer",
+                  "dtick": 8
+                },
+                "yaxis": {
+                  "title": "Spannung (V)",
+                  "range": [
+                    2,
+                    5
+                  ],
+                  "tickformat": ".3f"
+                }
+              },
+              "config": {
+                "displayModeBar": true,
+                "responsive": true,
+                "scrollZoom": false
+              },
+              "grid_options": {
+                "columns": "full",
+                "rows": 6
+              }
+            }
+          ]
+        },
+        {
+          "type": "grid",
+          "column_span": 2,
+          "cards": [
+            {
+              "type": "heading",
+              "heading": "Einzelwerte 001–096",
+              "icon": "mdi:table"
+            },
+            {
+              "type": "markdown",
+              "title": "Zellspannungen in Volt",
+              "content": "{% set now_s = as_timestamp(now()) %}\n{% macro valid(id) -%}\n{%- set s = states(id) -%}\n{%- if is_state('binary_sensor.wican_device_ecu_status','on') and is_number(s) and states[id] is defined and states[id] is not none and 0 <= now_s - as_timestamp(states[id].last_reported,0) <= 120 -%}1{%- else -%}0{%- endif -%}\n{%- endmacro %}\n| Zelle | V | Zelle | V |\n|---:|---:|---:|---:|\n{% for i in range(1,49) -%}\n|{% for n in [i,i+48] %}{% set id='sensor.wican_device_hv_c_v_%03d'|format(n) %} {{ '%03d'|format(n) }} | {{ '%.3f'|format(states(id)|float) if valid(id)=='1' and 2 <= states(id)|float <= 5 else '—' }} |{% endfor %}\n{% endfor -%}",
+              "entity_id": [
+                "binary_sensor.wican_device_ecu_status",
+                "sensor.wican_device_hv_c_v_001",
+                "sensor.wican_device_hv_c_v_002",
+                "sensor.wican_device_hv_c_v_003",
+                "sensor.wican_device_hv_c_v_004",
+                "sensor.wican_device_hv_c_v_005",
+                "sensor.wican_device_hv_c_v_006",
+                "sensor.wican_device_hv_c_v_007",
+                "sensor.wican_device_hv_c_v_008",
+                "sensor.wican_device_hv_c_v_009",
+                "sensor.wican_device_hv_c_v_010",
+                "sensor.wican_device_hv_c_v_011",
+                "sensor.wican_device_hv_c_v_012",
+                "sensor.wican_device_hv_c_v_013",
+                "sensor.wican_device_hv_c_v_014",
+                "sensor.wican_device_hv_c_v_015",
+                "sensor.wican_device_hv_c_v_016",
+                "sensor.wican_device_hv_c_v_017",
+                "sensor.wican_device_hv_c_v_018",
+                "sensor.wican_device_hv_c_v_019",
+                "sensor.wican_device_hv_c_v_020",
+                "sensor.wican_device_hv_c_v_021",
+                "sensor.wican_device_hv_c_v_022",
+                "sensor.wican_device_hv_c_v_023",
+                "sensor.wican_device_hv_c_v_024",
+                "sensor.wican_device_hv_c_v_025",
+                "sensor.wican_device_hv_c_v_026",
+                "sensor.wican_device_hv_c_v_027",
+                "sensor.wican_device_hv_c_v_028",
+                "sensor.wican_device_hv_c_v_029",
+                "sensor.wican_device_hv_c_v_030",
+                "sensor.wican_device_hv_c_v_031",
+                "sensor.wican_device_hv_c_v_032",
+                "sensor.wican_device_hv_c_v_033",
+                "sensor.wican_device_hv_c_v_034",
+                "sensor.wican_device_hv_c_v_035",
+                "sensor.wican_device_hv_c_v_036",
+                "sensor.wican_device_hv_c_v_037",
+                "sensor.wican_device_hv_c_v_038",
+                "sensor.wican_device_hv_c_v_039",
+                "sensor.wican_device_hv_c_v_040",
+                "sensor.wican_device_hv_c_v_041",
+                "sensor.wican_device_hv_c_v_042",
+                "sensor.wican_device_hv_c_v_043",
+                "sensor.wican_device_hv_c_v_044",
+                "sensor.wican_device_hv_c_v_045",
+                "sensor.wican_device_hv_c_v_046",
+                "sensor.wican_device_hv_c_v_047",
+                "sensor.wican_device_hv_c_v_048",
+                "sensor.wican_device_hv_c_v_049",
+                "sensor.wican_device_hv_c_v_050",
+                "sensor.wican_device_hv_c_v_051",
+                "sensor.wican_device_hv_c_v_052",
+                "sensor.wican_device_hv_c_v_053",
+                "sensor.wican_device_hv_c_v_054",
+                "sensor.wican_device_hv_c_v_055",
+                "sensor.wican_device_hv_c_v_056",
+                "sensor.wican_device_hv_c_v_057",
+                "sensor.wican_device_hv_c_v_058",
+                "sensor.wican_device_hv_c_v_059",
+                "sensor.wican_device_hv_c_v_060",
+                "sensor.wican_device_hv_c_v_061",
+                "sensor.wican_device_hv_c_v_062",
+                "sensor.wican_device_hv_c_v_063",
+                "sensor.wican_device_hv_c_v_064",
+                "sensor.wican_device_hv_c_v_065",
+                "sensor.wican_device_hv_c_v_066",
+                "sensor.wican_device_hv_c_v_067",
+                "sensor.wican_device_hv_c_v_068",
+                "sensor.wican_device_hv_c_v_069",
+                "sensor.wican_device_hv_c_v_070",
+                "sensor.wican_device_hv_c_v_071",
+                "sensor.wican_device_hv_c_v_072",
+                "sensor.wican_device_hv_c_v_073",
+                "sensor.wican_device_hv_c_v_074",
+                "sensor.wican_device_hv_c_v_075",
+                "sensor.wican_device_hv_c_v_076",
+                "sensor.wican_device_hv_c_v_077",
+                "sensor.wican_device_hv_c_v_078",
+                "sensor.wican_device_hv_c_v_079",
+                "sensor.wican_device_hv_c_v_080",
+                "sensor.wican_device_hv_c_v_081",
+                "sensor.wican_device_hv_c_v_082",
+                "sensor.wican_device_hv_c_v_083",
+                "sensor.wican_device_hv_c_v_084",
+                "sensor.wican_device_hv_c_v_085",
+                "sensor.wican_device_hv_c_v_086",
+                "sensor.wican_device_hv_c_v_087",
+                "sensor.wican_device_hv_c_v_088",
+                "sensor.wican_device_hv_c_v_089",
+                "sensor.wican_device_hv_c_v_090",
+                "sensor.wican_device_hv_c_v_091",
+                "sensor.wican_device_hv_c_v_092",
+                "sensor.wican_device_hv_c_v_093",
+                "sensor.wican_device_hv_c_v_094",
+                "sensor.wican_device_hv_c_v_095",
+                "sensor.wican_device_hv_c_v_096"
+              ],
+              "grid_options": {
+                "columns": "full",
+                "rows": "auto"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
