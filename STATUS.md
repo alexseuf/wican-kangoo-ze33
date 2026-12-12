@@ -53,3 +53,8 @@ Verified source findings at upstream b44b3998f4ebf7c4b4eeb8ad12df75738de67c10:
 - Next necessary build: persistent ccache and profile build stages; preserve regression checks, SHA256, exact version metadata and ELF/map. v0.08 CI log showed ~78 s container initialization, ~69 s source/build, ~3 s size reports, total ~159 s. Optimize independently of firmware behavior.
 
 Do not commission a new build merely on suspicion. First investigate current intermittent HTTP/OTA transport failure disconnected; distinguish confirmed findings from hypotheses. If a patch is necessary, keep OTA robustness isolated from CAN/ELM327/ISO-TP/AutoPID/profile functionality. Operator has requested Codex discover this task automatically through AGENTS.md. No vehicle polling while investigating.
+
+### Passive startup configuration
+
+- With vehicle CAN and OBD disconnected, backed up the device configuration locally, set CAN mode to silent/listen-only and protocol to SLCAN, and disabled MQTT-to-CAN transmission. WiCAN returned HTTP 200 on saving and rebooted. The complete configuration readback matched the submitted settings. The AutoPID profile was left stored.
+- Four status reads from 11 to 23 seconds after reboot showed v0.08 in ota_1, silent/SLCAN, ECU offline, zero TX attempts and accepted transmissions, and zero TWAI bus errors and RX losses. This verifies passive startup on USB. Passive vehicle reception and any later active read-only test remain pending.
