@@ -7,8 +7,8 @@
 - [ ] AP04: initial LILYGO ESP32 variant builds on the port branch, with fixed listen-only CAN, disabled transmit and automatic polling, no onboard ADC/sleep and logical RGB events. WiCAN USB boot verified. Isolated physical CAN reception verified at 500 kbit/s over SLCAN and MQTT. Measure GPIO rails and verify LED behavior.
 - [ ] AP05: passive 4 MiB GitHub build, manifest, checksums and local Windows ESP-IDF 5.5.2 rebuild verified. Full WiCAN CI and 4 MiB flash package verified (run 48965135922). With approval, flashed and verified WiCAN USB boot, direct access-point association and web UI. MQTT connectivity and CAN RX over station WLAN verified.
 - [ ] AP06: station WLAN and broker verified, including end-to-end CAN RX forwarding. Verify stale-data handling.
-- [ ] AP07: operator-approved passive capture on stationary vehicle.
-- [ ] AP08: operator-approved official Kangoo read-only profile test.
+- [x] AP07: first operator-approved passive capture on the stationary Kangoo completed. 7,797 CAN frames across 7 identifiers in 30 seconds at 500 kbit/s via MQTT. Raw capture stays local.
+- [ ] AP08: review and validate the official Kangoo read-only profile offline. Obtain separate operator approval before any active vehicle polling.
 - [ ] AP09: evaluate Zoe cell requests and response layout; validate all cell values, min/max/delta, sum vs pack voltage.
 - [ ] AP10: Home Assistant MQTT entities and dashboard.
 - [ ] AP11: verify end-of-charge behavior and 12 V power budget before unattended use.
