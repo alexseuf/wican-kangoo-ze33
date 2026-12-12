@@ -58,3 +58,7 @@ Do not commission a new build merely on suspicion. First investigate current int
 
 - With vehicle CAN and OBD disconnected, backed up the device configuration locally, set CAN mode to silent/listen-only and protocol to SLCAN, and disabled MQTT-to-CAN transmission. WiCAN returned HTTP 200 on saving and rebooted. The complete configuration readback matched the submitted settings. The AutoPID profile was left stored.
 - Four status reads from 11 to 23 seconds after reboot showed v0.08 in ota_1, silent/SLCAN, ECU offline, zero TX attempts and accepted transmissions, and zero TWAI bus errors and RX losses. This verifies passive startup on USB. Passive vehicle reception and any later active read-only test remain pending.
+
+### Passive reception with OBD connected
+
+- After the operator reported connecting OBD, sampled the v0.08 status six times over 18 seconds using only existing read-only HTTP endpoints. The CAN receive count increased from 15,597 to 32,165. TX attempts, TWAI bus errors, RX missed and RX overrun stayed at zero. Both endpoints returned HTTP 200 on all six reads. No active vehicle diagnosis was performed.
