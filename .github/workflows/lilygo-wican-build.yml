@@ -1,0 +1,40 @@
+name: WiCAN LILYGO ESP32
+on:
+  push:
+    paths:
+      - 'firmware/lilygo-wican.patch'
+      - 'diagnostics/passive_can/components/status_rgb/**'
+      - '.github/workflows/lilygo-wican-build.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container: espressif/idf:v5.5.2
+    steps:
+      - uses: actions/checkout@v4
+      - name: Apply board patch and build
+        shell: bash
+        run: |
+          set -euo pipefail
+          . /opt/esp/idf/export.sh
+          root="$PWD"
+          upstream="$(mktemp -d)"
+          git -C "$upstream" init
+          git -C "$upstream" fetch --depth 1 https://github.com/meatpiHQ/wican-fw.git b44b3998f4ebf7c4b4eeb8ad12df75738de67c10
+          git -C "$upstream" checkout --detach FETCH_HEAD
+          git -C "$upstream" apply "$root/firmware/lilygo-wican.patch"
+          cp -R diagnostics/passive_can/components/status_rgb "$upstream/components/"
+          cd "$upstream"
+          idf.py -B "$root/build-lilygo" -DIDF_TARGET=esp32 -DHARDWARE_VER=5 \
+            -DSDKCONFIG=sdkconfig.lilygo -DSDKCONFIG_DEFAULTS=sdkconfig.lilygo.defaults build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wican-lilygo-bench
+          path: |
+            build-lilygo/*lilygo*.bin
+            build-lilygo/bootloader/bootloader.bin
+            build-lilygo/partition_table/partition-table.bin
+            build-lilygo/flasher_args.json
+          if-no-files-found: error
