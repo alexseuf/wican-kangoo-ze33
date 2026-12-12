@@ -51,7 +51,7 @@ edit("main/config_server.c", 'void config_server_set_ble_config(uint8_t b)\n{\n'
 # Present actual runtime setting to the original page instead of stale file value.
 edit("main/config_server.c", '''    const char* resp_str = (const char*)device_config_file;
 \thttpd_resp_set_type(req, "application/json");
-    httpd_resp_send(req, resp_str, HTTPD_RESP_USE_STRLEN);
+    httpd_resp_send(req, (const char*)resp_str, HTTPD_RESP_USE_STRLEN);
     ESP_LOGI(TAG, "device_config_file: %s", device_config_file);''',
      '''    cJSON *cfg = cJSON_Parse(device_config_file);
     if (!cfg) return httpd_resp_send_err(req, HTTPD_500_INTERNAL_SERVER_ERROR, "Invalid configuration");
