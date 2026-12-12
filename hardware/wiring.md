@@ -52,6 +52,8 @@ The previous functional diagram does not depict physical terminal order. Follow 
 
 With the board entirely disconnected from the vehicle and all power sources, measure resistance between CAN-H and CAN-L. If an onboard 120-ohm termination is present, disable it using the revision-specific jumper or resistor procedure before attaching to a normally terminated vehicle CAN bus. Do not desolder an unidentified component. Do not add a further 120-ohm resistor. Keep the vehicle wiring unchanged.
 
+The actual V1.1 board has now been modified: the operator reports 135 ohms before removal and 70 kilohms after desoldering the resistor marked 121. See [termination modification, measurement record and annotated before/after photographs](termination.md).
+
 ## Before use
 
 1. Confirm board revision, connector labels, power path and polarity.
@@ -60,4 +62,4 @@ With the board entirely disconnected from the vehicle and all power sources, mea
 4. Check whether the accessory socket remains powered when the parked vehicle is charging with ignition off.
 5. Connect to vehicle only after bench verification and operator approval, initially in listen-only mode with no ACK or transmit.
 
-See [power supply](power-supply.md) and [hardware notes](README.md). No wiring or vehicle test has yet been performed as part of this repository.
+See [power supply](power-supply.md) and [hardware notes](README.md). The termination resistance test is documented; no powered CAN or vehicle test has yet been performed.

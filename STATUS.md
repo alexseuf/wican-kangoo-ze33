@@ -5,8 +5,9 @@
 - Official Kangoo baseline profile copied unchanged, not tested here.
 - Zoe PR #1055 identified as open; reports 96 cell voltages and 12 module temperatures on Zoe R90/R110, not Kangoo. Its author reports ~90 s for a full scan on WiCAN OBD; do not assume two physical transactions for an entire automatic scan.
 - Added first standalone passive ESP-IDF diagnostic source and offline profile checks. No build or real hardware test yet.
-- Added project motivation (original hardware unavailable at project start), detailed OBD wiring diagram and USB/alternative power-supply documentation. Hardware remains provisional; no physical measurements yet.
-- Front/rear photos inspected; CAN terminal order documented. Binary photo upload remains pending because the available connector cannot directly access local image bytes.
-- Next: verify power path and termination; audit upstream hardware dependencies; compile passive diagnostic independently before any vehicle connection.
+- Added project motivation (original hardware unavailable at project start), detailed OBD wiring diagram and USB/alternative power-supply documentation. Hardware remains provisional; termination measurements are now recorded.
+- Front/rear photos inspected; CAN terminal order documented. Full-board photo upload remains pending; two annotated detail crops of the CAN termination modification have now been committed.
+- CAN termination: operator removed the 121-marked resistor; reported CAN_H–CAN_L resistance changed from 135 ohms to 70 kilohms. DC termination removal verified by reported measurement; powered CAN behavior and shorts to ground remain untested. Annotated before/after crops and reference photograph in hardware/termination.md.
+- Next: verify power path and remaining continuity checks; audit upstream hardware dependencies; compile passive diagnostic independently before any vehicle connection.
 
 No WiCAN port, MQTT deployment or usable binary exists yet.
