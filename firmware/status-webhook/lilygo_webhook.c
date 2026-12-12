@@ -42,7 +42,7 @@ static char *make_body(void)
         return NULL;
     }
     static const char *keys[] = {
-        "wifi_mode", "sta_status", "sta_connected", "ble_status", "batt_voltage",
+        "wifi_mode", "sta_status", "sta_connected", "wifi_rssi", "ble_status", "batt_voltage",
         "uptime", "fw_version", "hw_version", "git_version", "upstream_git_version",
         "build_date", "build_time", "ota_slot", "device_id", "mdns",
         "can_mode", "can_datarate", "protocol", "timestamp"
@@ -64,7 +64,29 @@ static char *make_body(void)
         cJSON_Delete(root);
         return NULL;
     }
-    // No PID values before validated live measurements are available.
+    // The installed HA WiCAN version creates numeric dynamic entities from
+    // this envelope. This key is adapter telemetry, NOT a vehicle PID.
+    // Send null rather than a made-up zero if the station sample is missing.
+    cJSON *metrics = cJSON_CreateObject();
+    cJSON *metadata = cJSON_CreateObject();
+    cJSON *rssi_config = cJSON_CreateObject();
+    if (!metrics || !metadata || !rssi_config) {
+        cJSON_Delete(metrics);
+        cJSON_Delete(metadata);
+        cJSON_Delete(rssi_config);
+        cJSON_Delete(root);
+        return NULL;
+    }
+    const cJSON *rssi = cJSON_GetObjectItemCaseSensitive(status, "wifi_rssi");
+    if (cJSON_IsNumber(rssi))
+        cJSON_AddNumberToObject(metrics, "wifi_rssi", rssi->valuedouble);
+    else
+        cJSON_AddNullToObject(metrics, "wifi_rssi");
+    cJSON_AddStringToObject(rssi_config, "unit", "dBm");
+    cJSON_AddStringToObject(rssi_config, "class", "signal_strength");
+    cJSON_AddItemToObject(metadata, "wifi_rssi", rssi_config);
+    cJSON_AddItemToObject(root, "config", metadata);
+    cJSON_AddItemToObject(root, "autopid_data", metrics);
     char *body = cJSON_PrintUnformatted(root);
     cJSON_Delete(root);
     return body;
