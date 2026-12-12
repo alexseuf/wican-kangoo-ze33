@@ -17,7 +17,7 @@ def edit(path, old, new):
 shutil.copyfile(overlay / "lilygo_webhook.c", upstream / "main/lilygo_webhook.c")
 edit("main/CMakeLists.txt",
      'list(APPEND srcs "lilygo_voltage.c" "lilygo_status.c")',
-     'list(APPEND srcs "lilygo_voltage.c" "lilygo_status.c" "lilygo_webhook.c" "lilygo_soc.c")\n')
+     'list(APPEND srcs "lilygo_voltage.c" "lilygo_status.c" "lilygo_webhook.c" "lilygo_soc.c" "lilygo_soc_bench.c")\n')
 # IDF evaluates component dependencies before normal CMake configuration.
 # Explicit dependencies must be visible during the early expansion pass.
 edit("main/CMakeLists.txt", "PRIV_REQUIRES       #",
@@ -27,7 +27,7 @@ edit("main/main.c", '#include "lilygo_status.h"',
 edit("main/main.c", 'wc_mdns_init((char*)uid, hardware_version, firmware_version);',
      'wc_mdns_init((char*)uid, hardware_version, firmware_version);\n#if HARDWARE_VER == WICAN_LILYGO\n    lilygo_webhook_start();\n#endif')
 edit("CMakeLists.txt", 'set(HW_PREF "lilygo")',
-     'set(HW_PREF "lilygo")\n    set(PROJECT_VER "v0.02")\n    set(LILYGO_PORT_SHA "unidentified" CACHE STRING "LILYGO project commit")\n    add_definitions(-DLILYGO_PORT_SHA="${LILYGO_PORT_SHA}")')
+     'set(HW_PREF "lilygo")\n    set(PROJECT_VER "v0.03")\n    set(LILYGO_PORT_SHA "unidentified" CACHE STRING "LILYGO project commit")\n    add_definitions(-DLILYGO_PORT_SHA="${LILYGO_PORT_SHA}")\n    option(LILYGO_SOC_BENCH "Isolated USB SoC bench build" OFF)\n    if(LILYGO_SOC_BENCH)\n        add_definitions(-DLILYGO_SOC_BENCH=1)\n    endif()')
 edit("main/config_server.c", 'cJSON_AddBoolToObject(root, "sta_connected", wifi_network_is_connected());',
      '''cJSON_AddBoolToObject(root, "sta_connected", wifi_network_is_connected());
 #if HARDWARE_VER == WICAN_LILYGO
@@ -106,3 +106,19 @@ esp_err_t ha_webhooks_update_runtime_if_current(const ha_webhook_config_t *cfg)
     return ESP_OK;
 }
 ''')
+
+shutil.copyfile(overlay / "soc_bench_gate.h", upstream / "main/soc_bench_gate.h")
+shutil.copyfile(overlay / "lilygo_soc_bench.c", upstream / "main/lilygo_soc_bench.c")
+edit("main/main.c", "    ESP_ERROR_CHECK(lilygo_status_start());",
+     """    ESP_ERROR_CHECK(lilygo_status_start());
+#if defined(LILYGO_SOC_BENCH) && LILYGO_SOC_BENCH
+    extern void lilygo_soc_bench_boot(void);
+    lilygo_soc_bench_boot();
+#endif""")
+edit("main/config_server.c", '    cJSON_AddStringToObject(root, "ota_slot", running ? running->label : "unknown");',
+     '''    cJSON_AddStringToObject(root, "ota_slot", running ? running->label : "unknown");
+#if defined(LILYGO_SOC_BENCH) && LILYGO_SOC_BENCH
+    cJSON_AddBoolToObject(root, "soc_test_build", true);
+#else
+    cJSON_AddBoolToObject(root, "soc_test_build", false);
+#endif''')

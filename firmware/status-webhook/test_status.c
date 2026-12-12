@@ -2,6 +2,7 @@
 #include <assert.h>
 #include "local_webhook_policy.h"
 #include "kangoo_soc.h"
+#include "soc_bench_gate.h"
 int main(void)
 {
     const char *local="http://192.168.1.10:8123/api/webhook/test_id";
@@ -39,5 +40,14 @@ int main(void)
     response[4]=0xff;
     kangoo_soc_observe(&s,0x7EC,0,0,response,6,3000100);
     assert(!s.valid);
+    soc_bench_gate_t gate={0};
+    const char *bad_line="xBENCH SOC ONCE\n";
+    for (const char *p=bad_line;*p;++p) assert(!soc_bench_gate_feed(&gate,*p));
+    const char *cmd=SOC_BENCH_COMMAND;
+    for (const char *p=cmd;*p;++p) assert(!soc_bench_gate_feed(&gate,*p));
+    assert(soc_bench_gate_feed(&gate,'\r'));
+    assert(!soc_bench_gate_feed(&gate,'\n'));
+    for (const char *p=cmd;*p;++p) assert(!soc_bench_gate_feed(&gate,*p));
+    assert(!soc_bench_gate_feed(&gate,'\n'));
     return 0;
 }

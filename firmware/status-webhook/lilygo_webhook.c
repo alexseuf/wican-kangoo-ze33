@@ -47,7 +47,7 @@ static char *make_body(void)
         "wifi_mode", "sta_status", "sta_connected", "wifi_rssi", "ble_status", "batt_voltage",
         "uptime", "fw_version", "hw_version", "git_version", "upstream_git_version",
         "build_date", "build_time", "ota_slot", "device_id", "mdns",
-        "can_mode", "can_datarate", "protocol", "timestamp"
+        "can_mode", "can_datarate", "protocol", "timestamp", "soc_test_build"
     };
     for (size_t i = 0; i < sizeof(keys) / sizeof(keys[0]); ++i) {
         const cJSON *item = cJSON_GetObjectItemCaseSensitive(all, keys[i]);
@@ -91,11 +91,16 @@ static char *make_body(void)
     cJSON_AddStringToObject(rssi_config, "class", "signal_strength");
     cJSON_AddItemToObject(metadata, "wifi_rssi", rssi_config);
     kangoo_soc_t observed=lilygo_soc_snapshot();
-    if (observed.seen) {
+    {
+#if defined(LILYGO_SOC_BENCH) && LILYGO_SOC_BENCH
+        (void)observed;
+        cJSON_AddNullToObject(metrics,"SOC");
+#else
         if (kangoo_soc_fresh(&observed,esp_timer_get_time()))
             cJSON_AddNumberToObject(metrics,"SOC",(double)observed.hundredths/100);
         else
             cJSON_AddNullToObject(metrics,"SOC");
+#endif
         cJSON *soc_config=cJSON_CreateObject();
         if (soc_config) {
             cJSON_AddStringToObject(soc_config,"unit","%");
