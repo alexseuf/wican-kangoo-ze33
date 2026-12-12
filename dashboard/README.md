@@ -8,3 +8,5 @@ Next: bind validated MeatPi/WiCAN entities by their actual registry IDs. SoC, ch
 
 Diagnostic view updated with existing WiCAN status entities after installation on 2026-12-12. The router tracker is a separate reachability indication, not proof of telemetry freshness. Vehicle values remain pending. No firmware update action is exposed.
 The public export omits the installation-specific router device tracker; add your local adapter tracker if needed.
+
+RSSI tile and 24-hour ApexCharts history (fixed -100 to -30 dBm) added and configuration readback verified. The dashboard references the template helper sensor.kangoo_wlan_signalstarke, which remains unavailable until telemetry is received. On a new installation create that helper or adapt the entity ID. No rendered screenshot or real history verified yet.

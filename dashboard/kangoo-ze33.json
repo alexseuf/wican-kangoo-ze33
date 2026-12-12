@@ -122,6 +122,51 @@
               "content": "Diagramme für SoC, Ladeleistung, HV-Spannung, Temperatur und 12-V-Bordnetz folgen, sobald echte Messwerte verfügbar sind."
             }
           ]
+        },
+        {
+          "type": "grid",
+          "cards": [
+            {
+              "type": "heading",
+              "heading": "WLAN-Signalqualität",
+              "icon": "mdi:wifi"
+            },
+            {
+              "type": "tile",
+              "entity": "sensor.kangoo_wlan_signalstarke",
+              "name": "Aktueller RSSI"
+            },
+            {
+              "type": "custom:apexcharts-card",
+              "header": {
+                "show": true,
+                "title": "WLAN-Signalstärke · 24 Stunden",
+                "show_states": true
+              },
+              "graph_span": "24h",
+              "yaxis": [
+                {
+                  "min": -100,
+                  "max": -30,
+                  "decimals": 0
+                }
+              ],
+              "series": [
+                {
+                  "entity": "sensor.kangoo_wlan_signalstarke",
+                  "name": "RSSI",
+                  "type": "line",
+                  "stroke_width": 2,
+                  "extend_to": false,
+                  "curve": "straight"
+                }
+              ],
+              "grid_options": {
+                "columns": "full",
+                "rows": 5
+              }
+            }
+          ]
         }
       ]
     },
@@ -237,6 +282,18 @@
               "type": "tile",
               "entity": "sensor.wican_device_vpn_status",
               "name": "VPN-Status",
+              "grid_options": {
+                "columns": 6
+              },
+              "tap_action": {
+                "action": "more-info"
+              }
+            },
+            {
+              "type": "tile",
+              "entity": "sensor.kangoo_wlan_signalstarke",
+              "name": "WLAN-Signalstärke (RSSI)",
+              "icon": "mdi:wifi",
               "grid_options": {
                 "columns": 6
               },

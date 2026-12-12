@@ -17,3 +17,5 @@ The current LILYGO firmware must remain listen-only until active diagnostics rec
 The initial dashboard already uses existing evcc entities and clearly marks pending telemetry. See [dashboard export](../dashboard/kangoo-ze33.json).
 
 Status-only firmware overlay: https://github.com/alexseuf/wican-kangoo-ze33/tree/lilygo-wican-port/firmware/status-webhook . The pinned original transport only supports HTTP, whereas HA registered HTTPS. New firmware candidate adds independent device status posts with certificate verification and no active CAN. CI and bench acceptance are required before use. Do not commit webhook URLs or credentials.
+
+RSSI telemetry uses the firmware's actual station AP RSSI in dBm, and is also carried in the dynamic sensor envelope for compatibility with the installed WiCAN version. Create a measurement/signal_strength/dBm template helper named Kangoo WLAN Signalstärke with a unique WiCAN RSSI source and a freshness check; missing data must remain unavailable. Dashboard already deployed; verify source entity, updates and offline behavior after OTA.
