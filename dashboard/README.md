@@ -10,3 +10,5 @@ Diagnostic view updated with existing WiCAN status entities after installation o
 The public export omits the installation-specific router device tracker; add your local adapter tracker if needed.
 
 RSSI tile and 24-hour ApexCharts history (fixed -100 to -30 dBm) added and configuration readback verified. The dashboard references the template helper sensor.kangoo_wlan_signalstarke, which remains unavailable until telemetry is received. On a new installation create that helper or adapt the entity ID. No rendered screenshot or real history verified yet.
+
+v0.03 preparation: added sensor.kangoo_obd_soc tiles and history graph, firmware registry version in Diagnose. The helper is installed but unavailable until actual valid data arrives. Expected upstream dynamic sensor ID must be confirmed after OTA. No bench fixture values are represented as vehicle telemetry.

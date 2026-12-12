@@ -51,7 +51,16 @@
             },
             {
               "type": "markdown",
-              "content": "**WiCAN-Telemetrie noch nicht verbunden.**\n\nAktueller SoC, Reichweite, HV-Spannung, HV-Strom und DC-Ladeleistung werden erst nach validierter Fahrzeugabfrage eingebunden. Die evcc-Einstellungen sind keine Live-OBD-Messwerte."
+              "content": "**SoC-Messung vorbereitet.** Die normale Firmware bleibt passiv. Der Sensor zeigt erst einen Wert nach einer gültigen Fahrzeugantwort; keine simulierten Fahrzeugdaten. Reichweite, HV-Spannung, HV-Strom und Leistung folgen nach Validierung."
+            },
+            {
+              "type": "tile",
+              "entity": "sensor.kangoo_obd_soc",
+              "name": "Batterieladezustand (OBD)",
+              "grid_options": {
+                "columns": 12
+              },
+              "icon": "mdi:battery"
             }
           ]
         }
@@ -75,6 +84,15 @@
             {
               "type": "markdown",
               "content": "Noch keine validierten BMS-Messwerte. Vorgesehen: SoH, Packspannung, Strom, Temperatur sowie Zellspannungen, Minimum, Maximum und Differenz. Anzahl und Zuordnung der Zellen müssen am Kangoo bestätigt werden."
+            },
+            {
+              "type": "tile",
+              "entity": "sensor.kangoo_obd_soc",
+              "name": "SoC (OBD)",
+              "grid_options": {
+                "columns": 12
+              },
+              "icon": "mdi:battery"
             }
           ]
         }
@@ -118,8 +136,19 @@
               "icon": "mdi:chart-timeline-variant"
             },
             {
-              "type": "markdown",
-              "content": "Diagramme für SoC, Ladeleistung, HV-Spannung, Temperatur und 12-V-Bordnetz folgen, sobald echte Messwerte verfügbar sind."
+              "type": "history-graph",
+              "title": "SoC · 24 Stunden",
+              "hours_to_show": 24,
+              "entities": [
+                {
+                  "entity": "sensor.kangoo_obd_soc",
+                  "name": "Batterieladezustand"
+                }
+              ],
+              "grid_options": {
+                "columns": "full",
+                "rows": 5
+              }
             }
           ]
         },
@@ -221,7 +250,7 @@
             },
             {
               "type": "markdown",
-              "content": "**WiCAN-Integration installiert und Gerät eingerichtet.**\n\nMesswerte erscheinen, sobald die LILYGO erreichbar ist und Webhook-Daten liefert. AutoPID-Fahrzeugmessungen sind noch nicht validiert.\n\n[Projektstatus](https://github.com/alexseuf/wican-kangoo-ze33/blob/main/STATUS.md)"
+              "content": "**WiCAN-Integration · LILYGO**\n\nFirmware laut HA-Geräteregister: **{{ device_attr(device_id('sensor.wican_device_wifi_rssi'), 'sw_version') or 'unbekannt' }}**\n\nLokale Webhook-Telemetrie aktiv; SoC-Prüfstand-Build getrennt von der passiven Standardfirmware.\n\n[Projektstatus und Git-Commits](https://github.com/alexseuf/wican-kangoo-ze33/blob/main/STATUS.md)"
             },
             {
               "type": "tile",
@@ -342,7 +371,7 @@
             },
             {
               "type": "markdown",
-              "content": "Abfrageintervalle, Fahrzeugprofil und Energiemanagement werden nach der Firmwarevalidierung ergänzt. Keine CAN-Steuerbefehle und keine automatische Firmwareaktualisierung in diesem Dashboard."
+              "content": "**Aktive Fahrzeugabfragen gesperrt.** Der gesonderte Prüfstand-Build erlaubt eine einmalige USB-Seriell bestätigte SoC-Abfrage am isolierten CAN-Prüfstand. Kein automatischer Abfrageintervall und keine CAN-Steuerbefehle in diesem Dashboard."
             }
           ]
         }
