@@ -65,6 +65,21 @@
             "columns": 6,
             "rows": 1
           }
+        },
+        {
+          "type": "history-graph",
+          "title": "Ladestand · letzte 24 Stunden",
+          "hours_to_show": 24,
+          "entities": [
+            {
+              "entity": "sensor.wican_device_soc",
+              "name": "Ladestand"
+            }
+          ],
+          "grid_options": {
+            "columns": "full",
+            "rows": 4
+          }
         }
       ]
     },
@@ -101,6 +116,26 @@
             "columns": 6,
             "rows": 1
           }
+        },
+        {
+          "type": "markdown",
+          "title": "Letzter Messwert-Empfang",
+          "entity_id": [
+            "sensor.wican_device_soc",
+            "sensor.wican_device_soh",
+            "sensor.wican_device_batt_temp",
+            "sensor.wican_device_hv_a",
+            "sensor.wican_device_lv_v",
+            "sensor.wican_device_lv_a",
+            "sensor.wican_device_range",
+            "sensor.wican_device_odometer",
+            "sensor.wican_device_hv_av"
+          ],
+          "grid_options": {
+            "columns": "full",
+            "rows": "auto"
+          },
+          "content": "{% set messwerte = [[\"sensor.wican_device_soc\",\"Ladestand\"],[\"sensor.wican_device_soh\",\"Batteriezustand\"],[\"sensor.wican_device_batt_temp\",\"Batterietemperatur\"],[\"sensor.wican_device_hv_a\",\"Hochvoltstrom\"],[\"sensor.wican_device_lv_v\",\"12-V-Bordnetzspannung\"],[\"sensor.wican_device_lv_a\",\"12-V-Strom\"],[\"sensor.wican_device_range\",\"Reichweite\"],[\"sensor.wican_device_odometer\",\"Kilometerstand\"],[\"sensor.wican_device_hv_av\",\"HV_AV (Profilwert)\"]] %}\n| Messwert | Empfangen am |\n| :--- | :--- |\n{% for id, name in messwerte -%}\n| {{ name }} | {% if has_value(id) and is_number(states(id)) %}{{ as_local(states[id].last_reported).strftime('%d.%m.%Y %H:%M:%S') }}{% elif id == 'sensor.wican_device_soc' %}Kein aktueller Wert · siehe Verlauf{% else %}Kein aktueller Wert{% endif %} |\n{% endfor -%}"
         }
       ]
     }
