@@ -91,7 +91,7 @@ index b030196..e63748f 100644
              esp_ble_gap_start_advertising(&heart_rate_adv_params);
              break;
 diff --git a/main/can.c b/main/can.c
-index 46d7e65..01f8103 100644
+index 46d7e65..e12ff5c 100644
 --- a/main/can.c
 +++ b/main/can.c
 @@ -77,8 +77,10 @@ static can_cfg_t can_cfg = {.bus_state = END_BUS, .auto_bitrate = 0, .mask = 0xF
@@ -142,7 +142,21 @@ index 46d7e65..01f8103 100644
  		can_block();
  		twai_stop();
  		twai_driver_uninstall();
-@@ -333,6 +345,11 @@ esp_err_t can_receive(twai_message_t *message, TickType_t ticks_to_wait)
+@@ -215,6 +227,13 @@ void can_set_mask(uint32_t m)
+ 
+ void can_set_bitrate(uint8_t rate)
+ {
++#if HARDWARE_VER == WICAN_LILYGO
++    // Classic ESP32 cannot use the 5/10 kbit/s C3 timing entries.
++    // Reject invalid indexes (including CAN_AUTO and an absent configuration).
++    if (rate < CAN_20K || rate > CAN_1000K) {
++        return;
++    }
++#endif
+ 	if(can_cfg.bus_state == ON_BUS || can_cfg.auto_bitrate)
+ 	{
+ 		return;
+@@ -333,6 +352,11 @@ esp_err_t can_receive(twai_message_t *message, TickType_t ticks_to_wait)
  
  esp_err_t can_send(twai_message_t *message, TickType_t ticks_to_wait)
  {
@@ -154,7 +168,7 @@ index 46d7e65..01f8103 100644
  //	xEventGroupWaitBits(s_can_event_group,
  //							CAN_ENABLE_BIT,
  //							pdFALSE,
-@@ -345,6 +362,7 @@ esp_err_t can_send(twai_message_t *message, TickType_t ticks_to_wait)
+@@ -345,6 +369,7 @@ esp_err_t can_send(twai_message_t *message, TickType_t ticks_to_wait)
  		return twai_transmit(message, ticks_to_wait);
  	}
  	else return ESP_ERR_INVALID_STATE;
@@ -536,10 +550,11 @@ index df78afc..8e3f205 100644
          else if(strcmp(cmd->valuestring, "get_autopid_data") == 0)
 diff --git a/sdkconfig.lilygo.defaults b/sdkconfig.lilygo.defaults
 new file mode 100644
-index 0000000..aa36b97
+index 0000000..5289728
 --- /dev/null
 +++ b/sdkconfig.lilygo.defaults
-@@ -0,0 +1,10 @@
+@@ -0,0 +1,11 @@
++CONFIG_ESP32_REV_MIN_3=y
 +CONFIG_ESPTOOLPY_FLASHSIZE_4MB=y
 +CONFIG_PARTITION_TABLE_CUSTOM=y
 +CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="wican_partitions_table.csv"
@@ -550,3 +565,4 @@ index 0000000..aa36b97
 +CONFIG_FREERTOS_HZ=1000
 +CONFIG_LWIP_MAX_SOCKETS=10
 +CONFIG_APP_ROLLBACK_ENABLE=y
+
