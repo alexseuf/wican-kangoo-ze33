@@ -80,3 +80,8 @@ Use WICAN_V210 (hardware ID 1, original WiCAN OBD V2.10) as the functional refer
 
 Reference selection documented; implementation audit pending. No firmware or workflow changes in this commit.
 - After the operator reported improved placement, repeated the same disconnected test. Adapter HTTP improved to 29/30 (one timeout), adapter ICMP remained 24/30, and router ICMP remained 29/30. RSSI ranged from -86 to -70 dBm and uptime advanced from 6:57 to 8:07. COM3 emitted no lines. HTTP improved in this sample, but packet loss persisted and the associated mesh access point was not identified.
+
+### COM3 capture of stationary SoC retry
+
+- With the operator confirming the vehicle was stationary and requesting the retry, captured UART0 at 115200 baud during activation of the existing SoC-only AutoPID profile. The configuration save returned HTTP 200 and a subsequent status read failed, triggering immediate restoration of silent/SLCAN and a request to unplug OBD.
+- COM3 showed v0.08 booting from ota_1, AutoPID processing local ELM initialization responses (OK), and software resets consistent with the save/reboot path. The captured output contained no logged PID request, matching ECU response, watchdog, panic or backtrace. This does not establish whether a request reached the bus. A separate status read verified silent/SLCAN at 11 seconds uptime and zero post-reboot TX attempts. No SoC value was verified. The private serial capture stays local.
