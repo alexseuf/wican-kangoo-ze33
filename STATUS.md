@@ -172,3 +172,9 @@ CI and physical validation pending.
 
 ## v0.10 dual OTA
 Implementation on lilygo-wican-port 6f6f587036fe5689bc55014a4d018e4608db2752. Local raw BIN upload and online update coexist, no changes to CAN path. CI and offline runtime acceptance pending. See docs/online-ota.md.
+
+
+## Automatic GitHub release publication (operator decision)
+Successful CI on lilygo-wican-port now automatically triggers the default-branch Publish verified LILYGO OTA release workflow. The manual workflow remains as a recovery path. Only exact same-repository branch builds with all jobs successful are eligible. Verify manifest, SHA256, ESP32 image header, LILYGO project identity, version and partition size. Publish both wican-lilygo-ota.bin and wican-lilygo-update.json as immutable latest release, never replace an existing version or promote an older version. Increment PROJECT_VER for every changed firmware release. CI success does not imply hardware, OTA or vehicle acceptance; release notes state this. This supersedes previous manual publication approval, not the requirement for disconnected testing or explicit manual installation. No automatic device installation or CAN changes. Bootstrap existing successful v0.10 run 49027496623 through the workflow push on main.
+
+v0.10 run 49027496623 verified successful, artifact 16639177515. Release workflow bootstrap configured; publication not yet verified.

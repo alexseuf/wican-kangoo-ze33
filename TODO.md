@@ -30,3 +30,5 @@
 - [ ] AP20: native GitHub release OTA per docs/online-ota.md, implementation 3c7a5eed7a4c96b5a7318206b0ed1f9f40c5b352. Verify CI and exact application binary, offline USB bootstrap, version check, interrupted download, SHA/image validation, rollback and health confirmation. Publish only an approved exact build. Test persistent compiler cache. No changes to CAN path.
 
 - [ ] AP21: v0.10 dual OTA: verify build and browser SHA test, local raw BIN update / corruption / interruption / concurrent request / boot confirmation while disconnected, retain GitHub update. No vehicle changes.
+
+- [ ] AP22: automatic GitHub OTA publication; verify initial v0.10 release and both assets, confirm next successful CI automatically publishes a new immutable version, failed builds never publish, device install remains manual. Runtime acceptance separate.

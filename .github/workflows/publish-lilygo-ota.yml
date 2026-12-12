@@ -1,23 +1,36 @@
 name: Publish verified LILYGO OTA release
 on:
+  workflow_run:
+    workflows: ["WiCAN LILYGO ESP32"]
+    types: [completed]
+    branches: [lilygo-wican-port]
+  # One-time bootstrap: publish the already successful v0.10 build when
+  # this automation is first committed. Manual rerun remains available.
+  push:
+    branches: [main]
+    paths: ['.github/workflows/publish-lilygo-ota.yml']
   workflow_dispatch:
     inputs:
       run_id:
-        description: Successful WiCAN LILYGO ESP32 build run ID, approved after offline validation
+        description: Successful LILYGO build run ID to publish or recover
         required: true
         type: string
 permissions:
   contents: write
   actions: read
+concurrency:
+  group: lilygo-ota-release
+  cancel-in-progress: false
 jobs:
   publish:
+    if: github.repository == 'alexseuf/wican-kangoo-ze33' && (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success')
     runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      RUN_ID: ${{ github.event.workflow_run.id || inputs.run_id || '49027496623' }}
     steps:
-      - name: Download exact approved build
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-          RUN_ID: ${{ inputs.run_id }}
+      - name: Verify source run and download exact firmware assets
         run: |
           set -euo pipefail
           [[ "$RUN_ID" =~ ^[0-9]+$ ]]
@@ -27,30 +40,59 @@ jobs:
           r=json.load(open('run.json'))
           assert r['conclusion']=='success' and r['head_branch']=='lilygo-wican-port'
           assert r['path']=='.github/workflows/lilygo-wican-build.yml'
+          assert r['head_repository']['full_name']=='alexseuf/wican-kangoo-ze33'
+          assert r['event'] in ('push','workflow_dispatch')
           PY
           gh run download "$RUN_ID" --name wican-lilygo-ota-release --dir release
-      - name: Verify and publish release assets
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-          RUN_ID: ${{ inputs.run_id }}
+      - name: Verify manifest, checksum and ESP32 application header
         run: |
           set -euo pipefail
           python3 - <<'PY'
-          import hashlib,json,pathlib,re
+          import hashlib,json,pathlib,re,struct
           m=json.load(open('release/wican-lilygo-update.json'))
           b=pathlib.Path('release/wican-lilygo-ota.bin').read_bytes()
           assert m['target']=='wican-lilygo-esp32' and len(b)==m['size']
+          assert 1024 <= len(b) <= 0x1c0000
           assert hashlib.sha256(b).hexdigest()==m['sha256']
-          assert re.fullmatch(r'v\d{1,4}\.\d{2}',m['version'])
+          assert re.fullmatch(r'v(?:0|[1-9][0-9]{0,3})\.[0-9]{2}',m['version'])
+          assert b[0]==0xe9 and struct.unpack_from('<H',b,12)[0]==0
+          # esp_image_header_t (24) + segment header (8) + esp_app_desc_t.
+          assert struct.unpack_from('<I',b,32)[0]==0xabcd5432
+          version=b[48:80].split(b'\0',1)[0].decode('ascii')
+          project=b[80:112].split(b'\0',1)[0].decode('ascii')
+          assert version==m['version'] and project.startswith('wican-fw_lilygo_')
           print(m)
           PY
+      - name: Publish new immutable release and prevent downgrade of latest
+        run: |
+          set -euo pipefail
           version="$(python3 -c "import json;print(json.load(open('release/wican-lilygo-update.json'))['version'])")"
           sha="$(python3 -c "import json;print(json.load(open('run.json'))['head_sha'])")"
           tag="lilygo-$version"
-          if gh release view "$tag" >/dev/null 2>&1; then
-            echo "Release already exists; never overwrite a published version" >&2
-            exit 1
+          gh api --paginate --slurp "repos/$GH_REPO/releases?per_page=100" > releases.json
+          decision="$(python3 - <<'PY'
+          import json,re
+          m=json.load(open('release/wican-lilygo-update.json'))
+          wanted='lilygo-'+m['version']
+          all_releases=[r for page in json.load(open('releases.json')) for r in page]
+          def num(tag):
+              return tuple(map(int,tag.removeprefix('lilygo-v').split('.')))
+          current=[r for r in all_releases if r['tag_name']==wanted]
+          if current:
+              print('existing')
+          elif any(not r['draft'] and re.fullmatch(r'lilygo-v[0-9]+\.[0-9]{2}',r['tag_name']) and num(r['tag_name'])>num(wanted) for r in all_releases):
+              print('older')
+          else:
+              print('publish')
+          PY
+          )"
+          if [[ "$decision" == existing ]]; then
+            echo "Version $tag already exists; published binaries are immutable. Increment PROJECT_VER for changed firmware."
+            exit 0
+          elif [[ "$decision" == older ]]; then
+            echo "Newer release already exists; skipping stale build."
+            exit 0
           fi
-          gh release create "$tag" release/wican-lilygo-ota.bin release/wican-lilygo-update.json --target "$sha" --title "WiCAN LILYGO $version" --notes "Approved build $RUN_ID; source commit $sha." --draft
+          gh release create "$tag" release/wican-lilygo-ota.bin release/wican-lilygo-update.json --target "$sha" --title "WiCAN LILYGO $version" --notes "CI-verified build $RUN_ID; source commit $sha. Automatically published after successful build and automated tests. Hardware/vehicle/OTA acceptance is separate; install manually only with OBD disconnected, Silent/SLCAN and stable USB power." --draft
           gh release edit "$tag" --draft=false --latest
+          gh release view "$tag" --json tagName,isDraft,url,assets

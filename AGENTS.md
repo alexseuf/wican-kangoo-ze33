@@ -27,8 +27,12 @@ Use WICAN_V210 (hardware ID 1, original WiCAN OBD V2.10) as the functional refer
 
 
 ## Online firmware update (operator decision)
-Use native ESP-IDF esp_https_ota with fixed GitHub Releases channel and version check / explicit install UI; see docs/online-ota.md. Keep CAN unchanged. Publish only tested exact build after approval; do not mark pending image valid before local initialization. Initial bootstrap USB while disconnected. Persistent ccache; keep verified individual BIN and symbols.
+Use native ESP-IDF esp_https_ota with fixed GitHub Releases channel and version check / explicit install UI; see docs/online-ota.md. Keep CAN unchanged. Publish exact CI-verified build automatically per the release policy below; do not mark pending image valid before local initialization. Initial bootstrap USB while disconnected. Persistent ccache; keep verified individual BIN and symbols.
 
 
 ## Dual OTA update (operator decision)
-Retain native GitHub HTTPS OTA and add local raw BIN update using esp_http_server and native esp_ota_* API, no multipart, common exclusive update state, image/target/version/size/SHA256 checks, bounded timeouts and rollback. See docs/online-ota.md. Do not alter CAN. Verify disconnected before release.
+Retain native GitHub HTTPS OTA and add local raw BIN update using esp_http_server and native esp_ota_* API, no multipart, common exclusive update state, image/target/version/size/SHA256 checks, bounded timeouts and rollback. See docs/online-ota.md. Do not alter CAN. Verify disconnected before device/vehicle acceptance.
+
+
+## Automatic GitHub release publication (operator decision)
+Successful CI on lilygo-wican-port now automatically triggers the default-branch Publish verified LILYGO OTA release workflow. The manual workflow remains as a recovery path. Only exact same-repository branch builds with all jobs successful are eligible. Verify manifest, SHA256, ESP32 image header, LILYGO project identity, version and partition size. Publish both wican-lilygo-ota.bin and wican-lilygo-update.json as immutable latest release, never replace an existing version or promote an older version. Increment PROJECT_VER for every changed firmware release. CI success does not imply hardware, OTA or vehicle acceptance; release notes state this. This supersedes previous manual publication approval, not the requirement for disconnected testing or explicit manual installation. No automatic device installation or CAN changes. Bootstrap existing successful v0.10 run 49027496623 through the workflow push on main.
