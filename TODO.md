@@ -36,3 +36,5 @@
   - [ ] Identify and validate an operating-state interlock and automatic stop before enabling unattended PID polling.
 
 - [ ] AP22: automatic GitHub OTA publication; verify initial v0.10 release and both assets, confirm next successful CI automatically publishes a new immutable version, failed builds never publish, device install remains manual. Runtime acceptance separate.
+
+- [ ] AP23: investigate v0.09 ESP_FAIL during first published v0.10 release check; see docs/online-ota.md. Capture local evidence before changes; keep TLS verification and CAN unchanged.
