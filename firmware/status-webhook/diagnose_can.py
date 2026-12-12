@@ -22,6 +22,9 @@ edit("main/can.c", "static bool lilygo_tx_fault;", """static bool lilygo_tx_faul
 static portMUX_TYPE diag_lock = portMUX_INITIALIZER_UNLOCKED;
 static bool baseline_valid;
 static uint32_t baseline_bus_errors, baseline_rx_missed, baseline_rx_overrun;
+#define LILYGO_RX_QUEUE_LEN 256
+static uint32_t request_rx_missed;
+static bool request_started;
 static struct {
     uint32_t attempts, queued, rejected, rx_frames;
     uint32_t last_id, pid_attempts, responses;
@@ -59,7 +62,18 @@ static esp_err_t diag_send_result(esp_err_t err, const char *reason)
     return err;
 }""")
 
-# Keep each original safety condition; expose the exact reason for rejection.
+# Change only the LILYGO software RX queue size, not native TWAI timing/TX queue.
+for cfg in ("g_config_silent", "g_config_normal"):
+    old = f"ESP_ERROR_CHECK(twai_driver_install(&{cfg}, (const twai_timing_config_t *)t_config, &f_config));"
+    edit("main/can.c", old, f"""#if HARDWARE_VER == WICAN_LILYGO
+        twai_general_config_t local_cfg = {cfg};
+        local_cfg.rx_queue_len = LILYGO_RX_QUEUE_LEN;
+        ESP_ERROR_CHECK(twai_driver_install(&local_cfg, (const twai_timing_config_t *)t_config, &f_config));
+#else
+        {old}
+#endif""")
+
+# Keep the read-only gate and physical fault checks.
 edit("main/can.c", """    if (!message || !lilygo_autopid_owner ||
         xTaskGetCurrentTaskHandle() != lilygo_autopid_owner ||
         config_server_protocol() != AUTO_PID ||
@@ -99,7 +113,8 @@ edit("main/can.c", """    if (twai_get_status_info(&status) != ESP_OK ||
     }""", """    esp_err_t status_err = twai_get_status_info(&status);
     // Cumulative counters may contain events from before the first request.
     // Preserve native TWAI bus-off handling and reject live errors, failed
-    // transmissions and any subsequent increase/change in these counters.
+    // transmissions and physical errors. RX queue misses between requests
+    // do not indicate a physical bus fault.
     if (!baseline_valid && status_err == ESP_OK &&
         status.state == TWAI_STATE_RUNNING && !status.tx_failed_count &&
         !status.tx_error_counter && !status.rx_error_counter) {
@@ -111,12 +126,11 @@ edit("main/can.c", """    if (twai_get_status_info(&status) != ESP_OK ||
         portEXIT_CRITICAL(&diag_lock);
     }
     const bool new_bus_error = status.bus_error_count != baseline_bus_errors;
-    const bool new_rx_missed = status.rx_missed_count != baseline_rx_missed;
     const bool new_rx_overrun = status.rx_overrun_count != baseline_rx_overrun;
     if (status_err != ESP_OK ||
         status.state != TWAI_STATE_RUNNING || new_bus_error ||
         status.tx_failed_count || status.tx_error_counter ||
-        status.rx_error_counter || new_rx_missed || new_rx_overrun) {
+        status.rx_error_counter || new_rx_overrun) {
         lilygo_tx_fault = true;
         portENTER_CRITICAL(&diag_lock);
         diag.fault_latched = true;
@@ -129,7 +143,13 @@ edit("main/can.c", """    if (twai_get_status_info(&status) != ESP_OK ||
             status.tx_failed_count ? "tx_failed_count" :
             status.tx_error_counter ? "tx_error_counter" :
             status.rx_error_counter ? "rx_error_counter" :
-            new_rx_missed ? "new_rx_missed" : "new_rx_overrun");
+            "new_rx_overrun");
+    }
+    if (message->data[0] == 3) {
+        request_rx_missed = status.rx_missed_count;
+        request_started = true;
+    } else if (!request_started || status.rx_missed_count != request_rx_missed) {
+        return diag_send_result(ESP_ERR_INVALID_STATE, "rx_loss_during_response");
     }""")
 edit("main/can.c", """		return twai_transmit(message, ticks_to_wait);
 	}
@@ -157,6 +177,27 @@ edit("main/can.c", "		return twai_receive(message, ticks_to_wait);", """        
 p = root / "main/can.c"
 p.write_text(p.read_text() + """
 #if HARDWARE_VER == WICAN_LILYGO
+// Reject incomplete response windows without changing native decoding.
+bool lilygo_diag_request_ok(void)
+{
+    twai_status_info_t s = {0};
+    esp_err_t err = twai_get_status_info(&s);
+    bool physical_fault = err != ESP_OK || s.state != TWAI_STATE_RUNNING ||
+        s.bus_error_count != baseline_bus_errors || s.tx_failed_count ||
+        s.tx_error_counter || s.rx_error_counter ||
+        s.rx_overrun_count != baseline_rx_overrun;
+    bool ok = request_started && !lilygo_tx_fault && !physical_fault &&
+        s.rx_missed_count == request_rx_missed;
+    request_started = false;
+    if (physical_fault && !lilygo_tx_fault) {
+        lilygo_tx_fault = true;
+        portENTER_CRITICAL(&diag_lock);
+        diag.fault_latched = true;
+        diag.fault_status = s;
+        portEXIT_CRITICAL(&diag_lock);
+    }
+    return ok;
+}
 static void diag_status_fields(cJSON *o, const twai_status_info_t *s)
 {
     cJSON_AddNumberToObject(o, "state", s->state);
@@ -196,6 +237,7 @@ void lilygo_diag_json(cJSON *root)
     cJSON_AddNumberToObject(o, "pid_attempts", copy.pid_attempts);
     cJSON_AddStringToObject(o, "last_response", copy.response);
     cJSON_AddNumberToObject(o, "matching_can_responses", copy.responses);
+    cJSON_AddNumberToObject(o, "rx_queue_len", LILYGO_RX_QUEUE_LEN);
     cJSON_AddBoolToObject(o, "fault_latched", copy.fault_latched);
     cJSON_AddBoolToObject(o, "baseline_valid", base_valid);
     if (base_valid) {
@@ -242,6 +284,12 @@ edit("main/elm327.c", """	can_flush_rx();
 edit("main/elm327.c", """	if(rsp_found == 0)
 	{
 		strcat((char*)rsp, "NO DATA\\r\\r>");""", """#if HARDWARE_VER == WICAN_LILYGO
+    if (!lilygo_diag_request_ok()) {
+        lilygo_diag_response("response_invalid_can_health_or_rx_loss");
+        strcat(rsp, "CAN ERROR\\r\\r>");
+        elm327_response(rsp, 0, queue);
+        return 0;
+    }
     lilygo_diag_response(rsp_found ? "matching_can_response" : "response_timeout");
 #endif
 	if(rsp_found == 0)

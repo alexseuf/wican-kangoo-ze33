@@ -69,12 +69,12 @@ jobs:
           PY
       - uses: actions/upload-artifact@v4
         with:
-          name: wican-lilygo-v007-native-baseline
+          name: wican-lilygo-v008-rx-queue
           path: build-lilygo/flash-package/
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:
-          name: wican-lilygo-v007-debug-symbols
+          name: wican-lilygo-v008-debug-symbols
           path: |
             build-lilygo/*.elf
             build-lilygo/*.map
