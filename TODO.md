@@ -30,3 +30,4 @@
   - [ ] Verify approved release installation, interrupted download behavior and rollback separately. Repeat vehicle SoC test only after stationary-test approval and with CAN evidence independent of HTTP.
 
 - [ ] AP21: v0.10 dual OTA: verify build and browser SHA test, local raw BIN update / corruption / interruption / concurrent request / boot confirmation while disconnected, retain GitHub update. No vehicle changes.
+  - [x] Verify passive reception and one native read-only SoC request on v0.09 at the stationary vehicle. Sustained polling and RX loss behavior remain open.
