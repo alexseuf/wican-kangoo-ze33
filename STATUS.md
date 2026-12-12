@@ -62,3 +62,8 @@ Do not commission a new build merely on suspicion. First investigate current int
 ### Passive reception with OBD connected
 
 - After the operator reported connecting OBD, sampled the v0.08 status six times over 18 seconds using only existing read-only HTTP endpoints. The CAN receive count increased from 15,597 to 32,165. TX attempts, TWAI bus errors, RX missed and RX overrun stayed at zero. Both endpoints returned HTTP 200 on all six reads. No active vehicle diagnosis was performed.
+
+### Approved stationary SoC test stopped on HTTP loss
+
+- Operator separately approved read-only diagnosis and confirmed the Kangoo was stationary. The live configuration selected the SoC-only profile, with standard PIDs disabled and ECU request 222002 (service 22; request ID 0x7E4 and response ID 0x7EC).
+- WiCAN accepted the configuration change to normal/AutoPID with HTTP 200. Status became unreachable immediately afterward, so the active test stopped without a verified CAN request, response or SoC value. The operator was asked to disconnect OBD. Several restore attempts encountered transport errors; WiCAN then acknowledged the saved silent/SLCAN configuration. A separate status read confirmed v0.08 back in silent/SLCAN at 12 seconds uptime with zero TX attempts since reboot. Keep the vehicle disconnected for HTTP/OTA transport diagnosis before retrying active polling.
