@@ -10,3 +10,6 @@ Before closing a work package, update STATUS.md and TODO.md with evidence and bl
 
 ## Binding porting principle (operator decision, 2026-12-12)
 Port original WiCAN to the LILYGO PCB: preserve original CAN, ELM327, ISO-TP, AutoPID and profile management; do not develop replacement vehicle communication or separate vehicle-test firmware. Minimize changes to board/target dependencies, explicitly requested optimizations, HA compatibility and read-only safety controls. Validate changed hardware-dependent paths only, retain v0.04 rollback, and obtain explicit approval before flashing/active vehicle polling. Begin with the validated SOC profile and extend using the original JSON configuration, not a new binary per PID.
+
+## Firmware delivery (operator requirement)
+After every successful firmware build, retrieve the exact OTA application binary from the corresponding CI artifact, verify its SHA256 against SHA256SUMS, and provide a direct download link to the individual versioned .bin file (not only the ZIP or CI page). Clearly distinguish the OTA application binary from bootloader/partition files. If extraction or verification is unavailable, state that explicitly; never invent a download link.
