@@ -22,3 +22,5 @@
 - [ ] Review the isolated CAN error counters and normal-mode retry behavior before any separately approved stationary read-only vehicle test.
 
 - [ ] AP18 (priority): Follow docs/ota-diagnosis.md; investigate incomplete OTA transfer and intermittent HTTP resets, verify installed rollback support and slot states, measure internal heap/fragmentation, review abort/timeout/multipart/confirmation handling. Correct only verified OTA defects if needed; keep CAN functionality unchanged. Next necessary build: persistent ccache, compare timings, retain SHA256 and debug symbols.
+
+- [ ] AP19: audit LILYGO against original WICAN_V210 (OBD V2.10) rather than V300, preserving target ID 5, ESP32 board configuration and pinned upstream commit. Check voltage/sleep and all revision-specific branches; minimize differences, retain approved constraints and native communication. Follow AGENTS.md. Do not start a build solely for the reference decision; coordinate with AP18.
