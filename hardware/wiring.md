@@ -35,6 +35,19 @@ flowchart LR
 
 Use a short twisted pair for CAN-H/CAN-L, plus signal ground. Confirm pin numbers on the actual plug with continuity measurement; front and solder-side views are mirrored. Do not connect CAN signals to raw ESP32 GPIOs. The onboard transceiver is used.
 
+## Actual V1.1 terminal arrangement
+
+Rear view, CAN/RS485 terminals at the bottom, USB-C at the right:
+
+```text
+     CAN connector (rear view)
+     CAN_H       GND       CAN_L
+       |          |          |
+    OBD 6       OBD 5      OBD 14
+```
+
+The previous functional diagram does not depict physical terminal order. Follow the PCB silkscreen and verify continuity to the plug. See [photo inventory](photos/README.md).
+
 ## CAN termination
 
 With the board entirely disconnected from the vehicle and all power sources, measure resistance between CAN-H and CAN-L. If an onboard 120-ohm termination is present, disable it using the revision-specific jumper or resistor procedure before attaching to a normally terminated vehicle CAN bus. Do not desolder an unidentified component. Do not add a further 120-ohm resistor. Keep the vehicle wiring unchanged.

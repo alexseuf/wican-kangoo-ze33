@@ -2,7 +2,7 @@
 
 - [x] AP00: repository and initial documentation.
 - [ ] AP01: audit pinned upstream target, ESP-IDF version, SDK configuration, ADC/sleep, GPIO, storage, BLE and LED dependencies.
-- [ ] AP02: identify actual T-CAN485 revision, confirm USB power and CAN enable logic, termination and flash size.
+- [ ] AP02: actual revision V1.1 identified from supplied photographs; upload photos, confirm USB power and CAN enable logic, termination and flash size.
 - [ ] AP03: build standalone passive diagnostic; verify on isolated bench CAN bus.
 - [ ] AP04: port WiCAN to ESP32 with explicit board variant; disable unsupported voltage sensing, sleep and LEDs until implemented.
 - [ ] AP05: CI build, flash manifest, artifact checksums and bench WLAN tests.

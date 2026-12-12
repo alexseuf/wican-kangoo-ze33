@@ -10,6 +10,7 @@ This project was started solely because the original MeatPi WiCAN OBD and WiCAN 
 Development only. No firmware has yet been built, flashed or validated on a vehicle. See [STATUS](STATUS.md), [TODO](TODO.md) and [AGENTS](AGENTS.md).
 
 - [Hardware overview](hardware/README.md)
+- [Actual board revision V1.1 and photo inventory](hardware/photos/README.md)
 - [OBD-II connection diagram](hardware/wiring.md)
 - [Power supply and 12 V battery protection](hardware/power-supply.md)
 - [Firmware port notes](firmware/README.md)
