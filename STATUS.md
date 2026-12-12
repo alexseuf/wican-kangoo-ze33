@@ -85,3 +85,9 @@ Reference selection documented; implementation audit pending. No firmware or wor
 
 - With the operator confirming the vehicle was stationary and requesting the retry, captured UART0 at 115200 baud during activation of the existing SoC-only AutoPID profile. The configuration save returned HTTP 200 and a subsequent status read failed, triggering immediate restoration of silent/SLCAN and a request to unplug OBD.
 - COM3 showed v0.08 booting from ota_1, AutoPID processing local ELM initialization responses (OK), and software resets consistent with the save/reboot path. The captured output contained no logged PID request, matching ECU response, watchdog, panic or backtrace. This does not establish whether a request reached the bus. A separate status read verified silent/SLCAN at 11 seconds uptime and zero post-reboot TX attempts. No SoC value was verified. The private serial capture stays local.
+
+### Timed COM3 check and AutoPID MQTT dependency
+
+- Operator approved a short repeat on the stationary vehicle. Before activation, incoming CAN frames increased in silent mode and TX attempts stayed at zero. WiCAN acknowledged activation. The capture ran with a 20-second observation window before passive restoration, without requiring HTTP status during that window.
+- COM3 recorded AutoPID task entry and local ELM initialization. No PID request, ECU response, polling-loop entry, panic or watchdog was logged. The running configuration had MQTT enabled. The native AutoPID task waits for mqtt_connected() after local ELM initialization and before starting its polling loop. The capture is consistent with that wait. Broker connection state was not independently verified. An isolated comparison with MQTT disabled is the next way to test this hypothesis.
+- WiCAN acknowledged the passive save and COM3 subsequently confirmed silent/SLCAN loaded on reboot. The operator was asked to disconnect OBD at the end of the window. Raw serial output remains local.
