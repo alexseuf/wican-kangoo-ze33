@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Local lifecycle fix for HA WiCAN f7f0b20; no replacement of the config entry."""
+"""Revision-checked local fixes for HA WiCAN f7f0b20."""
 import argparse
 import hashlib
 import os
@@ -7,6 +7,7 @@ from pathlib import Path
 import tempfile
 
 UPSTREAM_BLOB = "ac572e64471e130eef9eb12488b10c3e21354e2f"
+UPSTREAM_INIT_BLOB = "ae7f365938d4d8e28a86202d70db9f4a5b227e71"
 
 def blob_id(data):
     return hashlib.sha1(b"blob " + str(len(data)).encode() + b"\0" + data).hexdigest()
@@ -70,21 +71,67 @@ def patch_source(text):
     compile(text, "sensor.py", "exec")
     return text
 
+def patch_registry_source(text):
+    if blob_id(text.encode("utf-8")) != UPSTREAM_INIT_BLOB:
+        raise ValueError("Unsupported __init__.py revision. No change made.")
+    text = replace_once(
+        text,
+        "from homeassistant.helpers.aiohttp_client import async_get_clientsession",
+        "from homeassistant.helpers import device_registry as dr\n"
+        "from homeassistant.helpers.aiohttp_client import async_get_clientsession",
+    )
+    setup = "async def async_setup_entry("
+    helper = """def _sync_wican_firmware_version(hass, entry, reported_version):
+    # Update the existing device using an accepted webhook.
+    if not isinstance(reported_version, str) or not reported_version.strip():
+        return
+    version = reported_version.strip()
+    registry = dr.async_get(hass)
+    identifier = entry.data.get("device_id") or entry.entry_id
+    device = registry.async_get_device(identifiers={(DOMAIN, identifier)})
+    if device is None and identifier != entry.entry_id:
+        device = registry.async_get_device(identifiers={(DOMAIN, entry.entry_id)})
+    if device and entry.entry_id in device.config_entries and device.sw_version != version:
+        registry.async_update_device(device.id, sw_version=version)
+
+
+"""
+    text = replace_once(text, setup, helper + setup)
+    start = text.index("        # Update coordinator with new data\n")
+    end = text.index("        # Keep dispatcher for backward compatibility", start)
+    accepted = text[start:end]
+    text = replace_once(text, accepted, "")
+    # The coordinator checks the stored identity before the webhook can change it.
+    anchor = "        # Extract device info fields from top-level or nested \"status\""
+    text = replace_once(text, anchor, accepted + anchor)
+    anchor = "        # Keep dispatcher for backward compatibility during migration"
+    text = replace_once(
+        text,
+        anchor,
+        "        _sync_wican_firmware_version(hass, entry, status.get(\"fw_version\"))\n\n"
+        + anchor,
+    )
+    compile(text, "__init__.py", "exec")
+    return text
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("sensor", type=Path)
+    parser.add_argument("source", type=Path)
+    parser.add_argument("--registry", action="store_true", help="Patch the webhook in __init__.py")
     parser.add_argument("--check", action="store_true", help="Validate without changing anything")
     args = parser.parse_args()
-    path = args.sensor
+    path = args.source
     original = path.read_bytes()
     try:
-        result = patch_source(original.decode("utf-8")).encode("utf-8")
+        patch = patch_registry_source if args.registry else patch_source
+        result = patch(original.decode("utf-8")).encode("utf-8")
     except ValueError as exc:
         parser.exit(2, f"{exc}\n")
     if args.check:
         print("Exact upstream blob matched; candidate compiles. Nothing changed.")
         return
-    backup = path.with_name("sensor.py.upstream-f7f0b20.bak")
+    backup = path.with_name(f"{path.name}.upstream-f7f0b20.bak")
     if backup.exists() and backup.read_bytes() != original:
         parser.exit(2, "Existing backup differs; no change made.\n")
     if not backup.exists():

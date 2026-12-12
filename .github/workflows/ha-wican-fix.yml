@@ -21,3 +21,9 @@ jobs:
           python3 homeassistant/ha-wican-fix/patch_sensor.py /tmp/sensor.py
           python3 -m py_compile /tmp/sensor.py
           test -f /tmp/sensor.py.upstream-f7f0b20.bak
+          curl --fail --silent --show-error --location 'https://raw.githubusercontent.com/meatpiHQ/ha-wican/f7f0b20dc9b747f5ac98a127042c2a7e1a708097/custom_components/wican/__init__.py' -o /tmp/wican-init.py
+          python3 homeassistant/ha-wican-fix/patch_sensor.py --registry --check /tmp/wican-init.py
+          python3 homeassistant/ha-wican-fix/test_registry.py /tmp/wican-init.py -v
+          python3 homeassistant/ha-wican-fix/patch_sensor.py --registry /tmp/wican-init.py
+          python3 -m py_compile /tmp/wican-init.py
+          test -f /tmp/wican-init.py.upstream-f7f0b20.bak
