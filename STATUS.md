@@ -25,3 +25,10 @@ Passive diagnostic build succeeded before RGB change; no full WiCAN port or MQTT
 - With local device access enabled, esptool 4.11.0 identified the USB-only board on COM3 as ESP32-D0WDQ6-V3 revision 3.1 with 4 MiB physical flash. Read all 4,194,304 bytes before writing and recorded the SHA-256 locally.
 - With explicit approval, flashed the three ranges from the verified run 48957472308 manifest. esptool verified each written range. At 115200 baud the ESP-IDF 5.5.2 application reported `LISTEN_ONLY 500000; no ACK or transmit` followed by three `STATUS frames=0 state=1 rx_missed=0 rx_overrun=0 bus_errors=0` messages on USB power with CAN disconnected.
 - The boot log confirmed 4 MiB physical flash and a 2 MiB image header. The passive project's defaults now select 4 MiB for fresh builds. Physical LED behavior, CAN transceiver supply and isolated CAN reception still need bench verification.
+
+## v0.08 boot investigation — 2026-12-12
+
+- The operator captured a successful read of /check_status showing v0.07 (63134b21d86e0bc3ef6fed70cdbd20284eab12ba) running from ota_0 at 35 seconds uptime. It reported one accepted AutoPID request and one matching response, 42,842 received frames, zero TWAI bus errors and zero TX failures, with RX queue losses present.
+- A later read-only /check_status request from the Windows workspace returned curl error 56 (connection reset). The successful v0.07 sample establishes which image was running at that moment. The OTA outcome and the cause of the intermittent HTTP failures remain open.
+- Verified that the downloaded v0.08 app has the SHA-256 published in [firmware build 49020514734](https://github.com/alexseuf/wican-kangoo-ze33/actions/runs/49020514734) for c8f3880364b383750b9dea624f47cfca56f326cd. App size 1,285,552 bytes. SHA-256 767c9fd32e6aa23c64b62faa2a846d681bb7434a4b7f63f326a633e7e051d9ba.
+- COM3 was enumerated. Boot capture and readout of the on-device partition table and OTA metadata await confirmation of physical CAN/OBD disconnection. No reboot, flash write or new build was performed in this investigation.

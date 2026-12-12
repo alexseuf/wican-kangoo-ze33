@@ -13,3 +13,8 @@
 - [ ] AP10: Home Assistant MQTT entities and dashboard.
 - [ ] AP11: verify end-of-charge behavior and 12 V power budget before unattended use.
 - [ ] AP12: after functional USB-powered software, validate and log LV_V (PID 222005), compare with physical OBD pin 16 measurements, assess supply transients and qualify a protected, fused OBD-powered solution. Verify V1.1 ratings, current draw, sleep behavior and backfeed; require operator approval before vehicle supply changes.
+
+## Current WiCAN-LILYGO investigation
+
+- [ ] With OBD and vehicle CAN disconnected, capture COM3 boot output and identify the selected image, reset reason, heap evidence and any panic or watchdog. Decode any application backtrace with the matching CI ELF.
+- [ ] Read the live partition table and OTA boot metadata. Determine why v0.07 is running before deciding whether v0.08 needs USB installation. Preserve configuration and the filesystem. Check HTTP, uptime and CAN diagnostics on the disconnected adapter.
