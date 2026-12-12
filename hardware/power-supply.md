@@ -28,6 +28,17 @@ Concept only: converter return wiring must follow the actual converter and vehic
 
 Record voltage at the accessory socket and USB output in the following states: vehicle off before charge; plugged in but not charging; active AC charging with ignition off; charging complete; unplugged and vehicle asleep. Do not turn on the ignition just to keep the adapter running. If the socket is switched off during charging, use a supervised power-bank test first and evaluate a protected permanent supply later.
 
+## Later test phase: OBD-powered operation
+
+The operator wants to evaluate OBD pin 16 power once the software is functional. The operator reports not having observed a low-voltage reading above 14 V so far; this is not a measured worst-case specification. See [input DC/DC analysis](dc-dc-analysis.md) for the probable MT1471 and the limits of the older reference schematic.
+
+1. Complete firmware, USB-powered bench checks and read-only vehicle diagnostics first. Keep pin 16 insulated during initial operation.
+2. Log the vehicle-reported low-voltage signal LV_V, already present in the upstream Kangoo profile: PID 222005, expression [B4:B5]*0.01 V, nominal resolution 10 mV. Validate the signal against a multimeter at OBD pin 16 relative to appropriate power ground (normally pin 4, verify vehicle wiring). Log timestamps, validity, minimum and maximum across charge start, active charge, charge end, unplugging and sleep. A provisional 1–5 s polling interval can be considered while the vehicle is awake; choose actual rate after bus-load testing. Do not poll to wake a sleeping vehicle merely to measure voltage.
+3. ECU-reported voltage is not necessarily the voltage directly at the adapter input. Diagnostic samples cannot capture fast transients, and stop when the ECU sleeps. Use appropriate independent voltage logging and oscilloscope measurements on the low-voltage supply with safe measurement grounding to assess the actual power path; do not deliberately create transients on the vehicle.
+4. Verify actual PCB component ratings, reverse-polarity and transient protection, USB/DC backfeed, current draw and temperature on a current-limited bench supply within documented ratings. Do not exceed those ratings.
+5. Evaluate a fused automotive-protected DC/DC supply from OBD pin 16 to 5 V USB as the preferred OBD-powered implementation. Only consider a protected feed to the onboard regulator if the complete V1.1 circuit and protection design are qualified. No direct unprotected OBD supply test is authorized by this plan.
+6. Obtain operator approval before any vehicle power-path change; test supervised before unattended use. Measure sleep current and verify that vehicle ECUs return to sleep. Record results in STATUS.md.
+
 ## Permanent installation acceptance
 
 - Measure actual USB current during Wi-Fi/CAN operation and idle. Measure 12 V input current for any permanent converter, including standby.
@@ -37,4 +48,4 @@ Record voltage at the accessory socket and USB output in the following states: v
 - Estimate 12 V battery consumption from measured average input current: Ah = A x hours. Example: a constant 20 mA consumes 0.48 Ah/day (14.4 Ah in 30 days), excluding additional ECU wake consumption.
 - Do not leave an unvalidated prototype connected unattended or permanently.
 
-Current status: no physical voltage/current measurements, board revision confirmation or power-supply qualification yet. A cigarette-lighter USB adapter is the preferred initial approach, conditional on socket availability during charging.
+Current status: board revision V1.1 visually identified; probable MT1471 identified from reported marking and earlier schematic review. No logged OBD pin 16 voltage/current measurements or power-supply qualification yet. A cigarette-lighter USB adapter is the preferred initial approach, conditional on socket availability during charging.

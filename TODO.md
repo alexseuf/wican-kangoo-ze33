@@ -12,3 +12,4 @@
 - [ ] AP09: evaluate Zoe cell requests and response layout; validate all cell values, min/max/delta, sum vs pack voltage.
 - [ ] AP10: Home Assistant MQTT entities and dashboard.
 - [ ] AP11: verify end-of-charge behavior and 12 V power budget before unattended use.
+- [ ] AP12: after functional USB-powered software, validate and log LV_V (PID 222005), compare with physical OBD pin 16 measurements, assess supply transients and qualify a protected, fused OBD-powered solution. Verify V1.1 ratings, current draw, sleep behavior and backfeed; require operator approval before vehicle supply changes.

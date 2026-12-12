@@ -22,6 +22,7 @@ The supplied front and rear photos show the PCB silkscreen `XY_32_CAN+RS485`, `2
 - [OBD-II wiring diagram and pin assignment](wiring.md)
 - [CAN termination modification, photographs and measured resistance](termination.md)
 - [Power supply options and charging-session verification](power-supply.md)
+- [Input DC/DC converter identification, ratings and reference schematic](dc-dc-analysis.md)
 
 ## Wiring after bench verification
 
