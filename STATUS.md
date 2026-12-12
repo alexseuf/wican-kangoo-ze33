@@ -60,3 +60,5 @@ Passive diagnostic build succeeded before RGB change; no full WiCAN port or MQTT
 - Built a temporary ESP-IDF 5.5.2 SoC probe locally. With OBD disconnected, uploaded it to OTA slot 1 and observed `LISTEN_ONLY; waiting for one SOC command` at 115200 baud. The serial trigger was not sent. The WiCAN application remains in slot 0. No active vehicle request has been performed.
 
 - First approved active AP08 check: the USB-triggered single-shot probe sent one physical UDS ReadDataByIdentifier request for EVC SoC on the parked Kangoo. It accepted a matching standard ISO-TP single-frame response and decoded a plausible state of charge, then reported `LISTEN_ONLY; single request consumed`. No retry or automatic polling ran. No raw vehicle data was published. The displayed vehicle SoC and the other profile signals remain to be independently compared.
+
+- The operator confirmed that the first single-shot SoC value agreed with the vehicle display. This validates the tested EVC SoC DID and conversion for that one observation. The production WiCAN variant remains listen-only, with general CAN transmit and AutoPID polling disabled.
