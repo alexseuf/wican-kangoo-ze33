@@ -1,11 +1,11 @@
 # Work packages
 
 - [x] AP00: repository and initial documentation.
-- [ ] AP01: audit pinned upstream target, ESP-IDF version, SDK configuration, ADC/sleep, GPIO, storage, BLE and LED dependencies.
+- [ ] AP01: initial port audit recorded (ESP-IDF 5.5.2, C3 target, ADC and GPIO hazards); complete call-site audit and implement board variant.
 - [ ] AP02: actual revision V1.1 identified from supplied photographs; upload full-board photos (annotated termination crops committed), confirm USB power and CAN enable logic, check shorts to ground and flash size. CAN termination removal completed: 135 ohms -> 70 kilohms (operator measurement).
-- [ ] AP03: build standalone passive diagnostic; verify on isolated bench CAN bus.
+- [ ] AP03: passive diagnostic updated, CI workflow configured; verify build artifact, USB boot and isolated bench CAN bus.
 - [ ] AP04: port WiCAN to ESP32 with explicit board variant; disable unsupported voltage sensing, sleep and LEDs until implemented.
-- [ ] AP05: CI build, flash manifest, artifact checksums and bench WLAN tests.
+- [ ] AP05: passive CI/manifest/checksums configured; verify actual build and add full WiCAN CI and bench WLAN tests.
 - [ ] AP06: MQTT and stale data handling on bench.
 - [ ] AP07: operator-approved passive capture on stationary vehicle.
 - [ ] AP08: operator-approved official Kangoo read-only profile test.

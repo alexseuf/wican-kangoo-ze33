@@ -1,0 +1,47 @@
+name: Passive ESP32 firmware
+on:
+  push:
+    paths:
+      - 'diagnostics/passive_can/**'
+      - '.github/workflows/passive-can-build.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container: espressif/idf:v5.5.2
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build passive diagnostic
+        shell: bash
+        run: |
+          . /opt/esp/idf/export.sh
+          cd diagnostics/passive_can
+          idf.py set-target esp32
+          idf.py build
+      - name: Package exact build outputs
+        shell: bash
+        run: |
+          cd diagnostics/passive_can/build
+          python3 - <<'PY'
+          import json, pathlib, shutil, hashlib
+          root = pathlib.Path.cwd()
+          out = root / 'flash-package'
+          out.mkdir(exist_ok=True)
+          manifest = json.loads((root / 'flasher_args.json').read_text())
+          for rel in manifest['flash_files'].values():
+              src = root / rel
+              dst = out / rel
+              dst.parent.mkdir(parents=True, exist_ok=True)
+              shutil.copy2(src, dst)
+          shutil.copy2('flasher_args.json', out)
+          if (root / 'flash_args').exists():
+              shutil.copy2('flash_args', out)
+          (out / 'SHA256SUMS').write_text(''.join(f'{hashlib.sha256(p.read_bytes()).hexdigest()}  {p.relative_to(out).as_posix()}\n' for p in sorted(out.rglob('*')) if p.is_file()))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lilygo-v1.1-passive-esp32
+          path: diagnostics/passive_can/build/flash-package/
+          if-no-files-found: error

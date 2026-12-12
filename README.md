@@ -14,6 +14,8 @@ Development only. No firmware has yet been built, flashed or validated on a vehi
 - [OBD-II connection diagram](hardware/wiring.md)
 - [Power supply and 12 V battery protection](hardware/power-supply.md)
 - [Firmware port notes](firmware/README.md)
+- [Windows Codex/OpenClaw handoff](docs/windows-handoff.md)
+- [Passive ESP32 firmware builds](https://github.com/alexseuf/wican-kangoo-ze33/actions/workflows/passive-can-build.yml)
 - [Vehicle profiles](vehicle_profiles/README.md)
 - [Passive CAN diagnostic](diagnostics/passive_can/)
 - [Home Assistant plan](homeassistant/README.md)
