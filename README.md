@@ -2,10 +2,16 @@
 
 Independent GPLv3 project to port WiCAN to the classic ESP32-based LILYGO T-CAN485 and read Renault Kangoo Z.E. 33 battery telemetry during charging over local Wi-Fi/MQTT. This is not an official MeatPi product.
 
+## Motivation
+
+This project was started solely because the original MeatPi WiCAN OBD and WiCAN Pro hardware could not be obtained when the project began in December 2026. A LILYGO T-CAN485 board and an OBD-II plug were already available, making a temporary alternative practical. This is a hardware-availability workaround, not a criticism of MeatPi or a claim that the original hardware is permanently unavailable. The project reuses the upstream open-source WiCAN ecosystem with credit to its authors.
+
 ## Status
 Development only. No firmware has yet been built, flashed or validated on a vehicle. See [STATUS](STATUS.md), [TODO](TODO.md) and [AGENTS](AGENTS.md).
 
-- [Hardware and OBD wiring](hardware/README.md)
+- [Hardware overview](hardware/README.md)
+- [OBD-II connection diagram](hardware/wiring.md)
+- [Power supply and 12 V battery protection](hardware/power-supply.md)
 - [Firmware port notes](firmware/README.md)
 - [Vehicle profiles](vehicle_profiles/README.md)
 - [Passive CAN diagnostic](diagnostics/passive_can/)

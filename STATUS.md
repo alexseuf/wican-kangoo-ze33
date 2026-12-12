@@ -5,6 +5,7 @@
 - Official Kangoo baseline profile copied unchanged, not tested here.
 - Zoe PR #1055 identified as open; reports 96 cell voltages and 12 module temperatures on Zoe R90/R110, not Kangoo. Its author reports ~90 s for a full scan on WiCAN OBD; do not assume two physical transactions for an entire automatic scan.
 - Added first standalone passive ESP-IDF diagnostic source and offline profile checks. No build or real hardware test yet.
+- Added project motivation (original hardware unavailable at project start), detailed OBD wiring diagram and USB/alternative power-supply documentation. Hardware remains provisional; no physical measurements yet.
 - Next: confirm board revision and power path; audit upstream hardware dependencies; compile passive diagnostic independently before any vehicle connection.
 
 No WiCAN port, MQTT deployment or usable binary exists yet.
