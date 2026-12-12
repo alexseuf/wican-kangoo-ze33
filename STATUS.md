@@ -134,3 +134,9 @@ Both online and local paths share status.busy, ESP-IDF OTA slots and deferred bo
 
 
 - v0.10 CI 49026802348: browser SHA256 and profile tests passed, firmware compile failed on -Werror=format-truncation in local image version copy. Fixed by formatting the validated numeric version; no validation weakened. Cache restored from v0.09. New CI pending; no release or hardware installation.
+
+### v0.09 complete official Kangoo profile sweep
+
+- Tested all ten PIDs from the pinned official Kangoo profile in one stationary, read-only startup sweep. The temporary native upload used the verified 0x7E4/0x7EC headers, service 0x22 only, unchanged upstream formulas and limits, and disabled cyclic polling, MQTT, and the webhook for the sweep.
+- Ten PID attempts, ten driver-accepted transmissions and ten matching ECU responses. Nine values were available locally: SOC, SOH, LV_V, LV_A, ODOMETER, HV_A, BATT_TEMP, HV_AV and RANGE. HV_V (223203) was unavailable in the snapshot; the official profile accepts 200–480 V, but the raw value and rejection reason were not captured. Do not equate HV_AV with a verified physical quantity solely from the upstream kW label. No bus errors, TX rejections, TX failures, RX overruns or latched fault. Cumulative RX missed counter 913. HTTP suffered transient errors during the transition.
+- Restored and verified both original profile files and silent/SLCAN. No VIN, odometer reading or raw vehicle trace was committed.
