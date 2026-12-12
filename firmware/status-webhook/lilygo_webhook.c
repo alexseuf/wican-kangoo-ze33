@@ -13,6 +13,10 @@
 #include "ha_webhooks.h"
 #include "wifi_network.h"
 #include "kangoo_soc.h"
+#include "freertos/queue.h"
+#include "freertos/semphr.h"
+#include "autopid.h"
+bool lilygo_autopid_active(void);
 kangoo_soc_t lilygo_soc_snapshot(void);
 #include <stdlib.h>
 #include <stdio.h>
@@ -61,8 +65,9 @@ static char *make_body(void)
         }
     }
     cJSON_Delete(all);
-    cJSON_AddBoolToObject(status, "autopid_enabled", false);
-    cJSON_AddStringToObject(status, "ecu_status", "offline");
+    const bool active = lilygo_autopid_active();
+    cJSON_AddBoolToObject(status, "autopid_enabled", active);
+    cJSON_AddStringToObject(status, "ecu_status", active && autopid_get_ecu_status() ? "online" : "offline");
     cJSON_AddNumberToObject(status, "uptime_sec", (double)(esp_timer_get_time() / 1000000));
     if (!cJSON_AddItemToObject(root, "status", status)) {
         cJSON_Delete(status);
@@ -107,6 +112,31 @@ static char *make_body(void)
             cJSON_AddStringToObject(soc_config,"class","battery");
             cJSON_AddItemToObject(metadata,"SOC",soc_config);
         }
+    }
+    if (active) {
+        char *cfg_json = autopid_get_config();
+        char *val_json = autopid_data_snapshot();
+        cJSON *cfg = cfg_json ? cJSON_Parse(cfg_json) : NULL;
+        cJSON *vals = val_json ? cJSON_Parse(val_json) : NULL;
+        free(cfg_json);
+        free(val_json);
+        // Native AutoPID profile owns the vehicle keys in active mode.
+        cJSON *item = NULL;
+        cJSON_ArrayForEach(item, cfg) {
+            if (!item->string || strcmp(item->string, "wifi_rssi") == 0) continue;
+            cJSON_DeleteItemFromObjectCaseSensitive(metadata, item->string);
+            cJSON_AddItemToObject(metadata, item->string, cJSON_Duplicate(item, true));
+            const cJSON *val = cJSON_GetObjectItemCaseSensitive(vals, item->string);
+            cJSON_DeleteItemFromObjectCaseSensitive(metrics, item->string);
+            cJSON_AddItemToObject(metrics, item->string, val ? cJSON_Duplicate(val, true) : cJSON_CreateNull());
+        }
+        // Never substitute a passive/fixture sample for missing native SOC.
+        if (!cJSON_GetObjectItemCaseSensitive(cfg, "SOC")) {
+            cJSON_DeleteItemFromObjectCaseSensitive(metrics, "SOC");
+            cJSON_AddNullToObject(metrics, "SOC");
+        }
+        cJSON_Delete(cfg);
+        cJSON_Delete(vals);
     }
     cJSON_AddItemToObject(root, "config", metadata);
     cJSON_AddItemToObject(root, "autopid_data", metrics);

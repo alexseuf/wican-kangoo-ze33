@@ -7,3 +7,6 @@ Safety: default to disconnected bench testing and CAN listen-only (no ACK, no ap
 Public repository: never commit credentials, private network settings, VIN, registration, unredacted vehicle traces or personal data. Store raw captures locally and publish only sanitized summaries. Disable or restrict remote command interfaces before vehicle use.
 
 Before closing a work package, update STATUS.md and TODO.md with evidence and blockers. Do not invent GPIO assignments, sensor formulas or protocol results.
+
+## Binding porting principle (operator decision, 2026-12-12)
+Port the original WiCAN firmware to the LILYGO PCB; do not redevelop CAN, ELM327, ISO-TP, AutoPID or the vehicle-profile system. Retain the original implementation wherever possible. Only change board/target dependencies, explicit requested optimizations, HA compatibility, and necessary read-only safety controls. No further separate vehicle-test firmware. Validate changed hardware-dependent paths and retain known-good v0.04 as rollback; building is not authorization to flash or activate polling. Start with the validated SOC profile, then extend through original configuration files, not a new binary for every PID.

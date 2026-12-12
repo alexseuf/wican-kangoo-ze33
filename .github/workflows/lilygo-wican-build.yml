@@ -11,16 +11,6 @@ permissions:
   contents: read
 jobs:
   build:
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - variant: passive
-            bench: 'OFF'
-            artifact: wican-lilygo-passive-v004
-          - variant: isolated-soc-bench
-            bench: 'ON'
-            artifact: wican-lilygo-isolated-soc-bench-v004
     runs-on: ubuntu-latest
     container: espressif/idf:v5.5.2
     steps:
@@ -45,7 +35,7 @@ jobs:
           python3 "$root/firmware/status-webhook/apply.py" "$upstream"
           python3 "$root/firmware/status-webhook/optimize_size.py" "$upstream"
           cd "$upstream"
-          idf.py -B "$root/build-lilygo" -DIDF_TARGET=esp32 -DHARDWARE_VER=5 -DLILYGO_PORT_SHA="$GITHUB_SHA" -DLILYGO_SOC_BENCH="${{ matrix.bench }}" \
+          idf.py -B "$root/build-lilygo" -DIDF_TARGET=esp32 -DHARDWARE_VER=5 -DLILYGO_PORT_SHA="$GITHUB_SHA" -DLILYGO_SOC_BENCH=OFF \
             -DSDKCONFIG=sdkconfig.lilygo -DSDKCONFIG_DEFAULTS=sdkconfig.lilygo.defaults build
           grep -q "^# CONFIG_BT_ENABLED is not set" sdkconfig.lilygo
           cp lilygo-size-report.txt "$root/build-lilygo/"
@@ -79,6 +69,6 @@ jobs:
           PY
       - uses: actions/upload-artifact@v4
         with:
-          name: ${{ matrix.artifact }}
+          name: wican-lilygo-v005-native-autopid
           path: build-lilygo/flash-package/
           if-no-files-found: error
