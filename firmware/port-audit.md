@@ -9,7 +9,7 @@ Inspected CMakeLists.txt, main/hw_config.h, main/sleep_mode.c, main/CMakeLists.t
 | Target | Regenerate SDK config for esp32 (Xtensa), not C3 (RISC-V). Do not carry target-specific SOC flags. |
 | Build board | Add explicit LILYGO variant separate from original OBD/USB/Pro. |
 | CAN | TX27 RX26. LILYGO manufacturer CAN example sets boost enable GPIO16 high and speed mode GPIO23 low. Audit all CAN initialization and mode transitions. |
-| LEDs | GPIO4 WS2812, not three simple LEDs. Disable original LED outputs for LILYGO; audit BLE enable pin and other original GPIO writes. |
+| LEDs | GPIO4 WS2812, not three simple LEDs. Reusable RGB component implemented in passive firmware; full WiCAN logical event routing still pending. See [LED mapping and call-site audit](../hardware/status-led.md). Audit BLE enable pin and other original GPIO writes. |
 | Voltage/sleep | Original ADC channel and divider not verified on LILYGO; disable original onboard ADC/sleep and voltage-triggered logic until hardware implemented. ECU LV_V not local VIN. |
 | Storage | Verify physical flash capacity before selecting upstream partitions, filesystem and OTA layout. |
 | Network | Retain Wi-Fi/MQTT, but disable remote raw CAN/ELM TX during early bench work. |

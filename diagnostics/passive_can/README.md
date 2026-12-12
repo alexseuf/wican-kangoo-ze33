@@ -14,3 +14,7 @@ The separate GitHub Actions workflow builds an artifact with a flash manifest an
 See [Windows handoff](../../docs/windows-handoff.md). Board must be disconnected from vehicle and CAN wiring. Verify actual flash capacity with esptool and preserve original flash before any write. Explicitly approve flash after reviewing detected port, chip, flash size and artifact. Do not erase entire flash by default. Use a known USB data cable and verify USB 5 V operation. No active vehicle testing permitted in this phase.
 
 A bench CAN sender must have a separate ACK-capable receiver and proper termination. A passive listener does not ACK. Do not publish unredacted vehicle traces.
+
+## RGB status
+
+GPIO4 WS2812: blue = running, yellow pulses = recent CAN RX. The full WiCAN port will also use green for connected clients; passive firmware has no such clients. See [LED documentation](../../hardware/status-led.md).

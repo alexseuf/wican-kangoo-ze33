@@ -4,6 +4,7 @@ on:
     paths:
       - 'diagnostics/passive_can/**'
       - '.github/workflows/passive-can-build.yml'
+      - 'tests/status_rgb_test.c'
   workflow_dispatch:
 permissions:
   contents: read
@@ -13,6 +14,11 @@ jobs:
     container: espressif/idf:v5.5.2
     steps:
       - uses: actions/checkout@v4
+      - name: Test RGB state mapping
+        shell: bash
+        run: |
+          cc -std=c99 -Wall -Wextra -Werror -I diagnostics/passive_can/components/status_rgb/include tests/status_rgb_test.c -o /tmp/status_rgb_test
+          /tmp/status_rgb_test
       - name: Build passive diagnostic
         shell: bash
         run: |
