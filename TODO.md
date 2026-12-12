@@ -8,7 +8,7 @@
 - [ ] AP05: passive 4 MiB GitHub build, manifest, checksums and local Windows ESP-IDF 5.5.2 rebuild verified. Full WiCAN CI and 4 MiB flash package verified (run 48965135922). With approval, flashed and verified WiCAN USB boot, direct access-point association and web UI. MQTT connectivity and CAN RX over station WLAN verified.
 - [ ] AP06: station WLAN and broker verified, including end-to-end CAN RX forwarding. Verify stale-data handling.
 - [x] AP07: first operator-approved passive capture on the stationary Kangoo completed. 7,797 CAN frames across 7 identifiers in 30 seconds at 500 kbit/s via MQTT. Raw capture stays local.
-- [ ] AP08: official profile identity and read-only service reviewed offline. Verify exact ECU addressing and response identity, ISO-TP completion, expression bounds and timeout behavior offline. Obtain separate operator approval before any active vehicle polling.
+- [ ] AP08: official read-only profile reviewed offline. One separately approved single-shot EVC SoC read received a valid response and the probe returned to listen-only. Compare with the vehicle display, validate the remaining DIDs individually and retain strict response, timeout and stale-data handling before any automatic polling.
 - [ ] AP09: evaluate Zoe cell requests and response layout; validate all cell values, min/max/delta, sum vs pack voltage.
 - [ ] AP10: initial six-view Home Assistant dashboard deployed and exported. Operator Marketplace warning acceptance pending; install canonical MeatPi integration, verify webhook/AutoPID compatibility and bind actual validated entities; retain MQTT as alternative. Avoid stock firmware updates on LILYGO.
 - [ ] AP11: verify end-of-charge behavior and 12 V power budget before unattended use.
