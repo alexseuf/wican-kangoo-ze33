@@ -47,3 +47,5 @@
 - [x] Install the verified v0.11 release via native local raw OTA; confirm both OTA records, preserved profile, and redirect-free GitHub manifest check.
 
 - [ ] AP25: validate experimental LBC profile, synthetic native response checks, offline memory, scoped read-only gate and full stationary response; validate cell sum vs pack voltage, temperatures, freshness and HA mapping; inverter formula remains open. See docs/kangoo-lbc.md.
+- [x] Verify corrected HV_V at the vehicle and its HA reading; corrected profile running cyclically.
+- [ ] Correct stale HV_AV unit/class metadata in the existing HA entity while preserving its recorded history.
