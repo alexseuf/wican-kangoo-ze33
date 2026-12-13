@@ -65,12 +65,20 @@
         setProgress(0);
         $('phase').textContent='Calculating SHA256';
         hashFile(file).then(function(hash){
+            var recovery=$('current').textContent==='v0.18' && file.size===1331104 &&
+                hash==='7b5b52d4aef5c22e9ff019d65e2010c0c4a34fd739362b4be04fecc8c330445a';
+            if(recovery && !confirm('Restore the verified WiCAN v0.17 release?')) {
+                localBusy=false; started=false; $('file').disabled=false;
+                read();
+                return;
+            }
             var xhr=new XMLHttpRequest();
             xhr.open('POST','/upload/ota.bin');
             xhr.timeout=320000;
             xhr.setRequestHeader('Content-Type','application/octet-stream');
             xhr.setRequestHeader('X-WiCAN-OTA','1');
             xhr.setRequestHeader('X-Firmware-SHA256',hash);
+            if(recovery)xhr.setRequestHeader('X-WiCAN-Recovery','v0.17');
             xhr.upload.onprogress=function(e){if(e.lengthComputable){setProgress(Math.min(99,Math.floor(e.loaded*100/e.total)));$('phase').textContent='Uploading';}};
             xhr.upload.onload=function(){setProgress(99);$('phase').textContent='Verifying image';};
             function finish(message){localBusy=false;$('file').disabled=false;$('phase').textContent=message;clearTimeout(timer);timer=setTimeout(read,2500);}

@@ -30,6 +30,9 @@
 #define OTA_ROOT "https://raw.githubusercontent.com/alexseuf/wican-kangoo-ze33/ota-manifest/"
 #define MANIFEST_URL OTA_ROOT "latest.json"
 #define ASSET "wican-lilygo-ota.bin"
+#define RECOVERY_VERSION "v0.17"
+#define RECOVERY_SIZE 1331104
+#define RECOVERY_SHA256 "7b5b52d4aef5c22e9ff019d65e2010c0c4a34fd739362b4be04fecc8c330445a"
 #define OTA_LIMIT_US (300LL * 1000000)
 typedef struct {
     char version[24];
@@ -287,7 +290,7 @@ static esp_err_t local_receive(httpd_req_t *req, unsigned char *buf, size_t coun
     }
     return ESP_OK;
 }
-static esp_err_t install_local(httpd_req_t *req, release_t *r) {
+static esp_err_t install_local(httpd_req_t *req, release_t *r, bool recovery) {
     esp_err_t err;
     esp_ota_handle_t ota = 0;
     bool opened = false;
@@ -320,7 +323,10 @@ static esp_err_t install_local(httpd_req_t *req, release_t *r) {
     // validated numeric version, avoiding an unbounded copy from image metadata.
     snprintf(r->version, sizeof(r->version), "v%u.%02u",
              (unsigned)(candidate / 100), (unsigned)(candidate % 100));
-    if (!newer(r)) { err = ESP_ERR_INVALID_VERSION; goto done; }
+    if (recovery ? strcmp(r->version, RECOVERY_VERSION) != 0 : !newer(r)) {
+        err = ESP_ERR_INVALID_VERSION;
+        goto done;
+    }
     // Image version and target checked before erasing the inactive slot.
     if (!passive()) { err = ESP_ERR_INVALID_STATE; goto done; }
     err = esp_ota_begin(p, r->size, &ota);
@@ -387,6 +393,16 @@ esp_err_t lilygo_ota_upload(httpd_req_t *req) {
         httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "Invalid firmware size");
         return ESP_FAIL;
     }
+    char recovery_header[16];
+    bool recovery = httpd_req_get_hdr_value_len(req, "X-WiCAN-Recovery") > 0;
+    if (recovery && (httpd_req_get_hdr_value_str(req, "X-WiCAN-Recovery",
+                     recovery_header, sizeof(recovery_header)) != ESP_OK ||
+        strcmp(recovery_header, RECOVERY_VERSION) ||
+        strcmp(esp_app_get_description()->version, "v0.18") ||
+        req->content_len != RECOVERY_SIZE || strcmp(sha, RECOVERY_SHA256))) {
+        httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "Recovery requires the exact v0.17 release BIN");
+        return ESP_FAIL;
+    }
     bool can_attempt = can_attempt_update();
     portENTER_CRITICAL(&lock);
     bool allowed = status.initialized && !status.busy && can_attempt;
@@ -406,7 +422,7 @@ esp_err_t lilygo_ota_upload(httpd_req_t *req) {
     esp_err_t err=prepare_maintenance();
     if(err==ESP_OK) {
         diag_start(req->content_len);
-        err=install_local(req,&r);
+        err=install_local(req,&r,recovery);
         diag_finish();
     }
     if (err != ESP_OK) {
