@@ -100,7 +100,7 @@ jobs:
           gh release create "$tag" "${assets[@]}" --target "$sha" --title "WiCAN LILYGO $version" --notes "CI-verified build $RUN_ID; source commit $sha. Automatically published after successful build and automated tests. Hardware/vehicle/OTA acceptance is separate; install manually only with OBD disconnected, Silent/SLCAN and stable USB power." --draft
           gh release edit "$tag" --draft=false --latest
           gh release view "$tag" --json tagName,isDraft,url,assets
-      - name: Update redirect-free manifest from published latest release
+      - name: Mirror verified firmware and update redirect-free manifest
         run: |
           set -euo pipefail
           mkdir -p published
@@ -116,6 +116,21 @@ jobs:
             base="$(gh api "repos/$GH_REPO/git/ref/heads/main" --jq .object.sha)"
             gh api "repos/$GH_REPO/git/refs" -f ref=refs/heads/ota-manifest -f sha="$base"
           fi
+          version="$(python3 -c "import json; print(json.load(open('published/wican-lilygo-update.json'))['version'])")"
+          [[ "$version" =~ ^v(0|[1-9][0-9]{0,3})\.[0-9]{2}$ ]]
+          image="firmware/$version/wican-lilygo-ota.bin"
+          expected="$(git hash-object published/wican-lilygo-ota.bin)"
+          existing="$(gh api "repos/$GH_REPO/contents/$image?ref=ota-manifest" --jq .sha 2>/dev/null || true)"
+          if [[ -z "$existing" ]]; then
+            existing="$(python3 - <<'PY' | gh api --method PUT "repos/$GH_REPO/contents/$image" --input - --jq .content.sha
+          import base64,json,pathlib
+          data=pathlib.Path('published/wican-lilygo-ota.bin').read_bytes()
+          print(json.dumps({'branch':'ota-manifest','message':'Mirror verified OTA application',
+                            'content':base64.b64encode(data).decode('ascii')}))
+          PY
+            )"
+          fi
+          [[ "$existing" == "$expected" ]]
           old="$(gh api "repos/$GH_REPO/contents/latest.json?ref=ota-manifest" --jq .sha 2>/dev/null || true)"
           payload="$(base64 -w0 published/wican-lilygo-update.json)"
           args=(-f branch=ota-manifest -f message="Update latest OTA manifest" -f content="$payload")
