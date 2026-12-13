@@ -48,3 +48,7 @@ The operator has not previously observed a vehicle low-voltage reading above 14 
 The 16 V IC operating limit, 17 V absolute maximum, and possible 16 V input capacitors leave limited margin even at 14 V. Automotive transients can exceed these limits, including on an EV. The recommended OBD-powered implementation is a fused, automotive-protected regulator supplying 5 V USB. An alternative using the onboard regulator may only be evaluated after verifying V1.1 input topology, ratings, protection and transient margin; direct unprotected connection remains outside the documented board rating when above 12 V and is not approved.
 
 See [power supply plan](power-supply.md) for staged acceptance tests and OBD telemetry details.
+
+## 2026-12-13 reference update
+
+The newer manufacturer PDF at the same source path has a 2026-01-23 date. Sheet 4 shows D1 SS24 and D2 1N5819 diode ORing into the common MT1471 VIN; Q2 and its gate resistor are NC in this newer drawing. This supersedes any assumption of separate USB 3.3 V regulation, but does not confirm the actual 2024 V1.1 assembly. No simultaneous-supply test performed. The BAT_ADC label does not establish a populated voltage-divider circuit; manufacturer issue #43 confirms the need for an external divider. See [comparison and source excerpts](board-comparison.md), including [classic supply crop](schematics/t-can485-power-excerpt.pdf). The 12 V board limit and vehicle protection requirements remain unchanged.

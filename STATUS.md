@@ -190,3 +190,7 @@ Experimental, separately selectable Kangoo 96-cell profile using native ELM327 a
 ## Dashboard synchronization — 2026-12-12
 
 Home Assistant storage dashboard exported with 8 views; battery diagnosis now uses the installed 96-cell matrix JS card and dynamic Plotly voltage scale. Public export omits the local router tracker. Resource source and installation instructions are tracked in dashboard/. HA write/readback confirmed; structural export checks verified 96 unique cell IDs and matching custom card type. Browser rendering and full 96-cell validation remain open. No firmware/CAN changes or new vehicle test.
+
+## Alternative LILYGO hardware research — 2026-12-13
+
+Documented T-CAN485/T-2CAN/T-CAN485-C5 comparison, flash/SRAM/PSRAM, supply topology and limits, isolation, RGB, analog/digital input, C5 ADC scale 526/56 and proposed supply-input bridge. C5 manufacturer driver and schematic screenshot pin labels disagree; recorded as unresolved before porting. Actual current board 4 MiB flash already measured. Added cropped original manufacturer PDFs and provenance in hardware/board-comparison.md. PDF cross-reference structure checked, visual crop rendering not independently verified. Research only: no firmware, build, flash, CAN, wiring or vehicle test changes. Existing ESP32 target remains in service.

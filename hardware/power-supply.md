@@ -49,3 +49,7 @@ The operator wants to evaluate OBD pin 16 power once the software is functional.
 - Do not leave an unvalidated prototype connected unattended or permanently.
 
 Current status: board revision V1.1 visually identified; probable MT1471 identified from reported marking and earlier schematic review. No logged OBD pin 16 voltage/current measurements or power-supply qualification yet. A cigarette-lighter USB adapter is the preferred initial approach, conditional on socket availability during charging.
+
+## 2026-12-13 alternative hardware research
+
+The [board comparison](board-comparison.md) records the newer classic T-CAN485 diode ORing reference, T-2CAN 12–24 V board and C5 7–24 V board with protected 0–24 V ADC connector. The C5 ADC can be bridged to the protected DC input and scaled by 526/56 after calibrated ADC reading. Pin mapping discrepancies and automotive protection, sleep/current and simultaneous-supply acceptance remain open. No alternate board has been installed or approved for direct OBD supply. The existing V1.1 remains the active target; no change to the test plan above.

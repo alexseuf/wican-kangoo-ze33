@@ -43,3 +43,6 @@ Experimental, separately selectable Kangoo 96-cell profile using native ELM327 a
 
 - [x] Dashboard: version the deployed 96-cell matrix resource, adaptive plot and eight-view export (HA save/readback confirmed; public export excludes local tracker).
 - [ ] Dashboard: verify browser rendering, responsive layout and a complete fresh 96-cell dataset; verify plot scale and min/max/delta/sum against actual validated data.
+
+- [x] Alternative hardware research: compare three LILYGO boards and record original schematic excerpts, supply isolation/ADC and memory details (hardware/board-comparison.md).
+- [ ] Optional future hardware evaluation (not approved for implementation): verify excerpt rendering, actual C5 pin mapping conflicts, ADC calibration/range and wake behavior, DC/USB backfeed, total standby current, CAN termination and automotive transient protection; only after operator selection audit target-specific WiCAN dependencies. No changes to current ESP32 firmware or vehicle power path.

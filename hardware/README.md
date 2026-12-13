@@ -15,7 +15,7 @@ The mode pin is not automatically equivalent to WiCAN standby. Confirm supply en
 
 ## Actual board identification
 
-The supplied front and rear photos show the PCB silkscreen `XY_32_CAN+RS485`, `2024-4-25`, `V1.1`. The rear shows a microSD slot and CAN terminal markings. In the rear photo, oriented with the connectors at the bottom and USB-C at the right, the CAN terminal pads read left to right **CAN_H, GND, CAN_L**. The centre terminal is GND. The RS485 block is separate and unused. See [photo inventory](photos/README.md). The revision is identified visually; component values, flash capacity, rail polarity still require verification. Termination removal is documented in [the measurement record](termination.md).
+The supplied front and rear photos show the PCB silkscreen `XY_32_CAN+RS485`, `2024-4-25`, `V1.1`. The rear shows a microSD slot and CAN terminal markings. In the rear photo, oriented with the connectors at the bottom and USB-C at the right, the CAN terminal pads read left to right **CAN_H, GND, CAN_L**. The centre terminal is GND. The RS485 block is separate and unused. See [photo inventory](photos/README.md). The revision is identified visually; component values and rail polarity still require verification; physical flash confirmed as 4 MiB by esptool (see STATUS.md). Termination removal is documented in [the measurement record](termination.md).
 
 ## Connection and power documentation
 
@@ -24,6 +24,7 @@ The supplied front and rear photos show the PCB silkscreen `XY_32_CAN+RS485`, `2
 - [CAN termination modification, photographs and measured resistance](termination.md)
 - [Power supply options and charging-session verification](power-supply.md)
 - [Input DC/DC converter identification, ratings and reference schematic](dc-dc-analysis.md)
+- [Comparison of T-CAN485, T-2CAN and T-CAN485-C5, with original schematic excerpts](board-comparison.md)
 
 ## Wiring after bench verification
 
