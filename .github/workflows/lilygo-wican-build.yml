@@ -118,12 +118,12 @@ jobs:
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:
-          name: wican-lilygo-v018-ota-test
+          name: wican-lilygo-v019-ota-memory
           path: build-lilygo/flash-package/
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:
-          name: wican-lilygo-v018-debug-symbols
+          name: wican-lilygo-v019-debug-symbols
           path: |
             build-lilygo/*.elf
             build-lilygo/*.map

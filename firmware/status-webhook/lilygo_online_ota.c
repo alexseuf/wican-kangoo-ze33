@@ -201,15 +201,14 @@ static bool newer(const release_t *r) {
            version_number(r->version, &candidate) && candidate > running;
 }
 static esp_err_t verify_flash(const esp_partition_t *p, const release_t *r) {
-    unsigned char *buf = malloc(2048), digest[32];
-    if (!buf) return ESP_ERR_NO_MEM;
+    unsigned char buf[512], digest[32];
     mbedtls_sha256_context ctx;
     mbedtls_sha256_init(&ctx);
     esp_err_t err = ESP_FAIL;
     if (mbedtls_sha256_starts(&ctx, 0) != 0) goto done;
     for (size_t pos = 0; pos < r->size;) {
         size_t n = r->size - pos;
-        if (n > 2048) n = 2048;
+        if (n > sizeof(buf)) n = sizeof(buf);
         if (esp_partition_read(p, pos, buf, n) != ESP_OK ||
             mbedtls_sha256_update(&ctx, buf, n) != 0) goto done;
         pos += n;
@@ -220,8 +219,14 @@ static esp_err_t verify_flash(const esp_partition_t *p, const release_t *r) {
     for (int i = 0; i < 32; ++i) snprintf(hex + i * 2, 3, "%02x", digest[i]);
     err = strcmp(hex, r->sha) ? ESP_ERR_INVALID_CRC : ESP_OK;
 done:
-    mbedtls_sha256_free(&ctx); free(buf);
+    mbedtls_sha256_free(&ctx);
     return err;
+}
+// Only one installer can run. The SDK owns this client.
+static esp_http_client_handle_t ota_http_client;
+static esp_err_t remember_ota_http_client(esp_http_client_handle_t client) {
+    ota_http_client = client;
+    return ESP_OK;
 }
 static esp_err_t install_release(const release_t *r) {
     if (!passive() || !newer(r)) return ESP_ERR_INVALID_STATE;
@@ -235,10 +240,16 @@ static esp_err_t install_release(const release_t *r) {
         .max_redirection_count = 5, .buffer_size = 4096,
         .event_handler = ota_http_event,
     };
-    esp_https_ota_config_t cfg = {.http_config = &http};
+    esp_https_ota_config_t cfg = {
+        .http_config = &http,
+        .http_client_init_cb = remember_ota_http_client,
+    };
     esp_https_ota_handle_t ota = NULL;
     int64_t deadline = esp_timer_get_time() + OTA_LIMIT_US;
+    ota_http_client = NULL;
     esp_err_t err = esp_https_ota_begin(&cfg, &ota);
+    esp_http_client_handle_t client = ota_http_client;
+    ota_http_client = NULL;
     if (err != ESP_OK) return err;
     esp_app_desc_t desc = {0};
     err = esp_https_ota_get_img_desc(ota, &desc);
@@ -263,6 +274,9 @@ static esp_err_t install_release(const release_t *r) {
         esp_https_ota_get_image_len_read(ota) != (int)r->size) {
         err = ESP_ERR_INVALID_SIZE; goto abort;
     }
+    // The full body is in flash. Release TLS memory before hashing and validating.
+    err = esp_http_client_close(client);
+    if (err != ESP_OK) goto abort;
     set_phase("verifying", 99, ESP_OK, false);
     err = verify_flash(p, r);
     if (err != ESP_OK) goto abort;

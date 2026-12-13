@@ -252,13 +252,16 @@ static esp_err_t post_status(const char *url, const char *body, int *http_status
     return result;
 }
 
+extern bool lilygo_maintenance_requested(void);
+
 static void status_webhook_task(void *arg)
 {
     (void)arg;
     int64_t last_post = -1;
     for (;;) {
         ha_webhook_config_t cfg = {0};
-        if (config_server_get_webhook_en() && wifi_network_is_connected() &&
+        if (!lilygo_maintenance_requested() &&
+            config_server_get_webhook_en() && wifi_network_is_connected() &&
             ha_webhooks_get_config(&cfg) == ESP_OK && cfg.enabled && cfg.url[0]) {
             int interval = cfg.interval > 0 ? cfg.interval : 15;
             if (interval > 3600) interval = 3600;
