@@ -27,8 +27,8 @@
 #include "config_server.h"
 #include "lilygo_heap_diag.h"
 #include "lilygo_runtime.h"
-#define RELEASE_ROOT "https://github.com/alexseuf/wican-kangoo-ze33/releases/"
-#define MANIFEST_URL "https://raw.githubusercontent.com/alexseuf/wican-kangoo-ze33/ota-manifest/latest.json"
+#define OTA_ROOT "https://raw.githubusercontent.com/alexseuf/wican-kangoo-ze33/ota-manifest/"
+#define MANIFEST_URL OTA_ROOT "latest.json"
 #define ASSET "wican-lilygo-ota.bin"
 #define OTA_LIMIT_US (300LL * 1000000)
 typedef struct {
@@ -55,7 +55,10 @@ static bool passive(void) {
     return lilygo_can_ota_stopped();
 }
 static esp_err_t prepare_maintenance(void) {
-    return lilygo_can_ota_prepare();
+    return passive() ? ESP_OK : lilygo_can_ota_prepare();
+}
+static bool can_attempt_update(void) {
+    return !lilygo_maintenance_requested() || passive();
 }
 static bool version_number(const char *v, uint32_t *out) {
     unsigned major, minor;
@@ -125,9 +128,7 @@ static void diag_http(esp_http_client_handle_t cl, bool tls, bool redirect) {
 static esp_err_t ota_http_event(esp_http_client_event_t *e) {
     bool tls = e->event_id == HTTP_EVENT_ERROR || e->event_id == HTTP_EVENT_DISCONNECTED;
     bool redirect = e->event_id == HTTP_EVENT_ON_HEADER &&
-        e->header_key && !strcasecmp(e->header_key, "Location") &&
-        esp_http_client_get_status_code(e->client) >= 300 &&
-        esp_http_client_get_status_code(e->client) < 400;
+        e->header_key && !strcasecmp(e->header_key, "Location");
     diag_http(e->client, tls, redirect);
     return ESP_OK;
 }
@@ -224,7 +225,7 @@ static esp_err_t install_release(const release_t *r) {
     const esp_partition_t *p = esp_ota_get_next_update_partition(NULL);
     if (!p || r->size > p->size) return ESP_ERR_INVALID_SIZE;
     char url[192];
-    snprintf(url, sizeof(url), RELEASE_ROOT "download/lilygo-%s/" ASSET, r->version);
+    snprintf(url, sizeof(url), OTA_ROOT "firmware/%s/" ASSET, r->version);
     esp_http_client_config_t http = {
         .url = url, .crt_bundle_attach = esp_crt_bundle_attach,
         .transport_type = HTTP_TRANSPORT_OVER_SSL, .timeout_ms = 15000,
@@ -386,8 +387,9 @@ esp_err_t lilygo_ota_upload(httpd_req_t *req) {
         httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "Invalid firmware size");
         return ESP_FAIL;
     }
+    bool can_attempt = can_attempt_update();
     portENTER_CRITICAL(&lock);
-    bool allowed = status.initialized && !status.busy && !lilygo_maintenance_requested();
+    bool allowed = status.initialized && !status.busy && can_attempt;
     if (allowed) {
         status.busy = true; status.phase = "uploading";
         status.progress = 0; status.error = ESP_OK;
@@ -467,6 +469,7 @@ static esp_err_t get_status(httpd_req_t *req) {
     cJSON_AddBoolToObject(j, "passive", passive() || (!lilygo_maintenance_requested() &&
         config_server_get_can_mode()==CAN_SILENT && config_server_protocol()==SLCAN));
     cJSON_AddBoolToObject(j,"maintenance_requested",lilygo_maintenance_requested());
+    cJSON_AddBoolToObject(j,"can_attempt_update",can_attempt_update());
     cJSON_AddBoolToObject(j,"controller_stopped",passive());
     cJSON_AddBoolToObject(j,"transceiver_isolation_verified",false);
     cJSON_AddBoolToObject(j,"requires_obd_disconnect",true);
@@ -517,8 +520,9 @@ static esp_err_t post_action(httpd_req_t *req) {
     bool install = !strncmp(query, "install=", 8);
     if (!install && strcmp(query, "check"))
         return httpd_resp_send_err(req, HTTPD_400_BAD_REQUEST, "Invalid OTA action");
+    bool can_attempt = can_attempt_update();
     portENTER_CRITICAL(&lock);
-    bool allowed = status.initialized && !status.busy && !lilygo_maintenance_requested() && (!install ||
+    bool allowed = status.initialized && !status.busy && can_attempt && (!install ||
         (status.available && !strcmp(query + 8, status.release.version)));
     if (allowed) {
         status.busy = true; status.phase = install ? "starting" : "checking";

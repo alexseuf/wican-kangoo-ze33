@@ -8,7 +8,7 @@
 </table>
 <div class="section-title">Manual update (local BIN)</div>
 <table class="form-table"><tr><td><input type="file" id="github_ota_file" accept=".bin" /></td><td><button type="button" class="system-button" id="github_ota_local" disabled>Upload &amp; Install</button></td></tr></table>
-<p>Disconnect from vehicle before installing. The software stops TWAI automatically; hardware isolation during reset is not yet verified. Keep USB power connected. No manual Silent / SLCAN setting required with v0.15 or later. If an update fails after maintenance begins, CAN remains blocked until a deliberate restart while disconnected. Updates are downloaded directly from GitHub over HTTPS.</p>
+<p>Disconnect from vehicle before installing and keep USB power connected. The software stops TWAI automatically. If a download fails, retry or upload a verified local BIN while maintenance remains active. A failed controller stop requires a restart while disconnected.</p>
 <p><a href="/kangoo-profile.json" download>Kangoo Z.E. 33 corrected 10-value profile (JSON)</a> — optional import; existing profile is not overwritten. HV voltage and energy interpretation require vehicle verification.</p>
 <p><a href="/kangoo-cells.json" download>Experimental Kangoo 96-cell profile (JSON)</a> — only after disconnected validation and explicit stationary diagnostic approval. Existing profile remains unchanged.</p>
 <p>Kangoo module temperatures: provisional -40 &deg;C conversion for the four existing LBC temperature fields. Raw bytes remain in local diagnostics. No profile reimport needed.</p>
@@ -88,10 +88,10 @@
         var d=s.ota_diagnostics || {};
         var fields=[['HTTP status','http_status'],['Redirects (Location headers)','redirects'],['TLS error','tls_error'],['TLS verify flags','tls_verify_flags'],['TLS API result','tls_api_result'],['Heap before (bytes)','heap_before'],['Minimum sampled heap (bytes)','heap_min_sampled'],['Heap after (bytes)','heap_after'],['Minimum sampled largest block (bytes)','largest_block_min_sampled'],['Received bytes','received_bytes'],['Expected bytes','expected_bytes']];
         $('diag').textContent=fields.map(function(f){return f[0]+': '+(d[f[1]]===undefined?'-':d[f[1]]);}).join('\n')+'\nLast OTA error: '+s.error;
-        ready=s.initialized && !s.maintenance_requested && !s.busy;
+        ready=s.initialized && s.can_attempt_update && !s.busy;
         localControls();
-        $('check').disabled=s.busy || !s.initialized || s.maintenance_requested;
-        $('install').disabled=s.busy || !s.initialized || !s.available || s.maintenance_requested;
+        $('check').disabled=!ready;
+        $('install').disabled=!ready || !s.available;
         $('install').onclick=function(){
             if(confirm('Install '+s.latest+' from GitHub? Confirm OBD is disconnected and USB power remains connected. CAN will stop automatically.')){
                 started=true; previous=s.current;
