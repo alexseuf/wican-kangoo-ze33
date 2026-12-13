@@ -120,7 +120,10 @@ jobs:
           [[ "$version" =~ ^v(0|[1-9][0-9]{0,3})\.[0-9]{2}$ ]]
           image="firmware/$version/wican-lilygo-ota.bin"
           expected="$(git hash-object published/wican-lilygo-ota.bin)"
-          existing="$(gh api "repos/$GH_REPO/contents/$image?ref=ota-manifest" --jq .sha 2>/dev/null || true)"
+          if ! existing="$(gh api "repos/$GH_REPO/contents/$image?ref=ota-manifest" \
+            -H 'Accept: application/vnd.github.object+json' --jq .sha 2>/dev/null)"; then
+            existing=""
+          fi
           if [[ -z "$existing" ]]; then
             existing="$(python3 - <<'PY' | gh api --method PUT "repos/$GH_REPO/contents/$image" --input - --jq .content.sha
           import base64,json,pathlib
