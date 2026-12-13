@@ -1,0 +1,164 @@
+name: Publish explicitly approved v0.20 OTA build
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/publish-v020-approved.yml'
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: lilygo-ota-release
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.repository == 'alexseuf/wican-kangoo-ze33'
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      RUN_ID: '49114927793'
+    steps:
+      - name: Verify source run and download exact firmware assets
+        run: |
+          set -euo pipefail
+          [[ "$RUN_ID" =~ ^[0-9]+$ ]]
+          gh api "repos/$GH_REPO/actions/runs/$RUN_ID" > run.json
+          python3 - <<'PY'
+          import json
+          r=json.load(open('run.json'))
+          assert r['conclusion']=='success' and r['head_branch']=='test/lilygo-v020-bms-counters'
+          assert r['head_sha']=='0874663ca0861ef50ced70556580973433e41287' and r['id']==49114927793
+          assert r['path']=='.github/workflows/lilygo-wican-build.yml'
+          assert r['head_repository']['full_name']=='alexseuf/wican-kangoo-ze33'
+          assert r['event'] in ('push','workflow_dispatch')
+          PY
+          gh run download "$RUN_ID" --name wican-lilygo-ota-release --dir release
+          gh run download "$RUN_ID" --name wican-lilygo-v020-ota-memory --dir flash
+      - name: Verify manifest, checksum and ESP32 application header
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import hashlib,json,pathlib,re,struct
+          m=json.load(open('release/wican-lilygo-update.json'))
+          b=pathlib.Path('release/wican-lilygo-ota.bin').read_bytes()
+          assert m['target']=='wican-lilygo-esp32' and len(b)==m['size']
+          assert 1024 <= len(b) <= 0x1c0000
+          assert hashlib.sha256(b).hexdigest()==m['sha256']=='81284283eb7b4b9f86f7c873e3c90ad14f5c69ad3bbbbc06d6b49fd1d7d99227'
+          assert m['version']=='v0.20' and len(b)==1349936
+          flash=pathlib.Path('flash')
+          manifest=json.loads((flash/'flasher_args.json').read_text())
+          app=next(v for k,v in manifest['flash_files'].items() if int(k,0)==0x10000)
+          assert (flash/app).read_bytes()==b
+          sums=dict((line.split(maxsplit=1)[1].strip(),line.split()[0]) for line in (flash/'SHA256SUMS').read_text().splitlines() if line.strip())
+          assert sums[app]==m['sha256']
+          assert re.fullmatch(r'v(?:0|[1-9][0-9]{0,3})\.[0-9]{2}',m['version'])
+          assert b[0]==0xe9 and struct.unpack_from('<H',b,12)[0]==0
+          # esp_image_header_t (24) + segment header (8) + esp_app_desc_t.
+          assert struct.unpack_from('<I',b,32)[0]==0xabcd5432
+          version=b[48:80].split(b'\0',1)[0].decode('ascii')
+          project=b[80:112].split(b'\0',1)[0].decode('ascii')
+          assert version==m['version'] and project.startswith('wican-fw_lilygo_')
+          print(m)
+          PY
+      - name: Publish new immutable release and prevent downgrade of latest
+        run: |
+          set -euo pipefail
+          version="$(python3 -c "import json;print(json.load(open('release/wican-lilygo-update.json'))['version'])")"
+          sha="$(python3 -c "import json;print(json.load(open('run.json'))['head_sha'])")"
+          tag="lilygo-$version"
+          gh api --paginate --slurp "repos/$GH_REPO/releases?per_page=100" > releases.json
+          decision="$(python3 - <<'PY'
+          import json,re
+          m=json.load(open('release/wican-lilygo-update.json'))
+          wanted='lilygo-'+m['version']
+          all_releases=[r for page in json.load(open('releases.json')) for r in page]
+          def num(tag):
+              return tuple(map(int,tag.removeprefix('lilygo-v').split('.')))
+          current=[r for r in all_releases if r['tag_name']==wanted]
+          if current:
+              print('existing')
+          elif any(not r['draft'] and re.fullmatch(r'lilygo-v[0-9]+\.[0-9]{2}',r['tag_name']) and num(r['tag_name'])>num(wanted) for r in all_releases):
+              print('older')
+          else:
+              print('publish')
+          PY
+          )"
+          if [[ "$decision" == existing ]]; then
+            echo "Version $tag already exists; published binaries are immutable. Increment PROJECT_VER for changed firmware."
+            exit 0
+          elif [[ "$decision" == older ]]; then
+            echo "Newer release already exists; skipping stale build."
+            exit 0
+          fi
+          # Keep the fixed OTA asset for existing devices. The manual-download
+          # alias uses the version already verified against the app header.
+          versioned_bin="release/wican-lilygo-$version.bin"
+          cp -- release/wican-lilygo-ota.bin "$versioned_bin"
+          cmp -- release/wican-lilygo-ota.bin "$versioned_bin"
+          assets=(release/wican-lilygo-ota.bin "$versioned_bin" release/wican-lilygo-update.json)
+          for profile in release/kangoo-ze33-v011-car-data.json release/kangoo-ze33-v012-cells.json release/kangoo-ze33-v020-bms-counters.json; do
+            if [[ -f "$profile" ]]; then assets+=("$profile"); fi
+          done
+          gh release create "$tag" "${assets[@]}" --target "$sha" --title "WiCAN LILYGO $version" --notes "CI-verified build $RUN_ID; source commit $sha. Explicit operator-approved publication of experimental BMS counters candidate after successful CI. Vehicle validation and v0.19 memory-candidate hardware validation remain open. Install manually only with OBD disconnected and stable USB power. Existing profile is not automatically replaced." --draft
+          gh release edit "$tag" --draft=false --latest
+          gh release view "$tag" --json tagName,isDraft,url,assets
+      - name: Mirror verified firmware and update redirect-free manifest
+        run: |
+          set -euo pipefail
+          [[ "$(gh release view --json tagName --jq .tagName)" == lilygo-v0.20 ]]
+          mkdir -p published
+          gh release download lilygo-v0.20 --pattern wican-lilygo-update.json --pattern wican-lilygo-ota.bin --dir published
+          python3 - <<'PY'
+          import hashlib,json,pathlib
+          m=json.load(open('published/wican-lilygo-update.json'))
+          b=pathlib.Path('published/wican-lilygo-ota.bin').read_bytes()
+          assert m['target']=='wican-lilygo-esp32' and len(b)==m['size']
+          assert hashlib.sha256(b).hexdigest()==m['sha256']
+          PY
+          if ! gh api "repos/$GH_REPO/git/ref/heads/ota-manifest" >/dev/null 2>&1; then
+            base="$(gh api "repos/$GH_REPO/git/ref/heads/main" --jq .object.sha)"
+            gh api "repos/$GH_REPO/git/refs" -f ref=refs/heads/ota-manifest -f sha="$base"
+          fi
+          version="$(python3 -c "import json; print(json.load(open('published/wican-lilygo-update.json'))['version'])")"
+          [[ "$version" =~ ^v(0|[1-9][0-9]{0,3})\.[0-9]{2}$ ]]
+          image="firmware/$version/wican-lilygo-ota.bin"
+          expected="$(git hash-object published/wican-lilygo-ota.bin)"
+          if ! existing="$(gh api "repos/$GH_REPO/contents/$image?ref=ota-manifest" \
+            -H 'Accept: application/vnd.github.object+json' --jq .sha 2>/dev/null)"; then
+            existing=""
+          fi
+          if [[ -z "$existing" ]]; then
+            existing="$(python3 - <<'PY' | gh api --method PUT "repos/$GH_REPO/contents/$image" --input - --jq .content.sha
+          import base64,json,pathlib
+          data=pathlib.Path('published/wican-lilygo-ota.bin').read_bytes()
+          print(json.dumps({'branch':'ota-manifest','message':'Mirror verified OTA application',
+                            'content':base64.b64encode(data).decode('ascii')}))
+          PY
+            )"
+          fi
+          [[ "$existing" == "$expected" ]]
+          gh api "repos/$GH_REPO/contents/latest.json?ref=ota-manifest" > previous.json
+          python3 - <<'PY'
+          import json,base64
+          old=json.loads(base64.b64decode(json.load(open('previous.json'))['content']))
+          assert tuple(map(int,old['version'][1:].split('.'))) <= (0,20)
+          PY
+          old="$(python3 -c "import json;print(json.load(open('previous.json'))['sha'])")"
+          payload="$(base64 -w0 published/wican-lilygo-update.json)"
+          args=(-f branch=ota-manifest -f message="Update latest OTA manifest" -f content="$payload")
+          if [[ -n "$old" ]]; then args+=(-f sha="$old"); fi
+          gh api --method PUT "repos/$GH_REPO/contents/latest.json" "${args[@]}"
+      - name: Verify published binary and manifest through GitHub API
+        run: |
+          set -euo pipefail
+          gh api "repos/$GH_REPO/contents/latest.json?ref=ota-manifest" --jq .content | base64 -d > actual.json
+          gh api "repos/$GH_REPO/contents/firmware/v0.20/wican-lilygo-ota.bin?ref=ota-manifest" -H 'Accept: application/vnd.github.raw+json' > actual.bin
+          python3 - <<'PY'
+          import json,hashlib,pathlib
+          actual=json.load(open('actual.json'))
+          assert actual==json.load(open('published/wican-lilygo-update.json'))
+          assert actual['version']=='v0.20'
+          assert hashlib.sha256(pathlib.Path('actual.bin').read_bytes()).hexdigest()==actual['sha256']=='81284283eb7b4b9f86f7c873e3c90ad14f5c69ad3bbbbc06d6b49fd1d7d99227'
+          print(actual)
+          PY
