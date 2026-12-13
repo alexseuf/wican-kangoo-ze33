@@ -14,7 +14,7 @@ edit('<button onclick="fetchVehicleProfiles()" style="margin-left: 5px;">Get Lat
 edit('let latest_car_models = null;', '''let latest_car_models = null;
         async function loadLocalKangooCatalog() {
             try {
-                const results = await Promise.all(['/kangoo-profile.json','/kangoo-cells.json'].map(async url => {
+                const results = await Promise.all(['/kangoo-profile.json','/kangoo-cells.json','/kangoo-counters.json'].map(async url => {
                     const response = await fetch(url);
                     if (!response.ok) throw new Error('Local catalog unavailable');
                     return response.json();
@@ -22,14 +22,15 @@ edit('let latest_car_models = null;', '''let latest_car_models = null;
                 const standard = results[0].cars[0];
                 standard.car_model = 'Renault: Kangoo Z.E. 33 - Standard';
                 const extended = results[1].cars[0];
+                const counters = results[2].cars[0];
                 const select = document.getElementById('car_model');
                 const selected = select.value;
                 const current = Array.from(select.options).map(o => o.value);
                 const stored = latest_car_models?.cars || [];
-                const cars = stored.filter(c => ![standard.car_model,extended.car_model].includes(c.car_model));
-                cars.push(standard,extended);
+                const cars = stored.filter(c => ![standard.car_model,extended.car_model,counters.car_model].includes(c.car_model));
+                cars.push(standard,extended,counters);
                 latest_car_models = {cars};
-                for (const car of [standard,extended]) {
+                for (const car of [standard,extended,counters]) {
                     if (!current.includes(car.car_model)) {
                         const option = document.createElement('option');
                         option.value=car.car_model;
@@ -54,7 +55,8 @@ edit('''            fetch('/store_car_data', {
                 body: JSON.stringify({ cars: [carData] })
             }).then(response => response.text())
             .then(data => console.log('Success:', data))
-            .catch(error => console.error('Error:', error));''','''            if (carModelValue === "Renault: Kangoo Z.E. 33 - Cells (experimental)") {
+            .catch(error => console.error('Error:', error));''','''            const withCounters = carModelValue === "Renault: Kangoo Z.E. 33 - Cells + BMS counters (experimental)";
+            if (carModelValue === "Renault: Kangoo Z.E. 33 - Cells (experimental)" || withCounters) {
                 const grouped = new Map();
                 for (const entry of carData.pids) {
                     const key = JSON.stringify([entry.pid,entry.pid_init]);
@@ -62,7 +64,7 @@ edit('''            fetch('/store_car_data', {
                     grouped.get(key).parameters.push(...entry.parameters);
                 }
                 carData.pids = Array.from(grouped.values());
-                for (const [pid,count] of [["2141",62],["2142",34],["2104",4]]) {
+                for (const [pid,count] of [["2141",62],["2142",34],["2104",4],...(withCounters?[["2166",2],["2161",1]]:[])]) {
                     const groups=carData.pids.filter(p => p.pid===pid);
                     if (groups.length!==1 || groups[0].parameters.length!==count ||
                         new Set(groups[0].parameters.map(p=>p.name)).size!==count)

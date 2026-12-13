@@ -58,5 +58,22 @@ class CellsProfileTest(unittest.TestCase):
         self.assertEqual(groups["2233F6"]["parameters"][0]["expression"],"B4-40")
         self.assertEqual(groups["2233F6"]["parameters"][0]["min"],"-39")
 
+class CounterProfileTest(unittest.TestCase):
+    def test_optional_extension(self):
+        root=Path(__file__).resolve().parents[1]/"vehicle_profiles"
+        old=json.loads((root/"kangoo-ze33-v012-cells.json").read_text())["cars"][0]
+        new=json.loads((root/"kangoo-ze33-v020-bms-counters.json").read_text())["cars"][0]
+        self.assertEqual(new["init"],old["init"])
+        self.assertEqual(new["pids"][:-2],old["pids"])
+        self.assertEqual(len(new["pids"]),16)
+        self.assertEqual(sum(len(x["parameters"]) for x in new["pids"]),114)
+        self.assertEqual([x["pid"] for x in new["pids"][-2:]],["2166","2161"])
+        for group in new["pids"][-2:]:
+            self.assertEqual(group["pid_init"],"ATSH79B;ATFCSH79B;ATFCSD300000;ATFCSM1;ATCRA7BB;")
+            self.assertTrue(all(x["period"]=="300000" for x in group["parameters"]))
+        self.assertEqual([(x["name"],x["expression"]) for g in new["pids"][-2:] for x in g["parameters"]],
+                         [("BMS_QUICK_CHARGE_COUNT","[B4:B5]"),("BMS_NORMAL_CHARGE_COUNT","[B6:B7]"),
+                          ("BMS_SOH_MIN","B13*0.5")])
+
 if __name__ == "__main__":
     unittest.main()

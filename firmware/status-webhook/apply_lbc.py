@@ -61,7 +61,7 @@ edit("main/config_server.c","    lilygo_diag_json(root);","""    lilygo_diag_jso
     extern void lilygo_lbc_diag_json(cJSON *root);
     lilygo_lbc_diag_json(root);""")
 edit("main/autopid.c",'#include "lilygo_can_diag.h"','#include "lilygo_can_diag.h"\n#include "kangoo_lbc.h"')
-edit("main/autopid.c","static uint32_t autopid_values_count = 0;","static uint32_t autopid_values_count = 0;\nstatic int64_t lbc_last_group[3], lbc_snapshot_group[3];\nstatic bool lbc_value_fresh(const char *name);\nstatic bool lbc_add_summary(cJSON *root);\nstatic void lbc_summary_metadata(cJSON *root);")
+edit("main/autopid.c","static uint32_t autopid_values_count = 0;","static uint32_t autopid_values_count = 0;\nstatic int64_t lbc_last_group[LBC_GROUP_COUNT], lbc_snapshot_group[LBC_GROUP_COUNT];\nstatic bool lbc_value_fresh(const char *name);\nstatic bool lbc_add_summary(cJSON *root);\nstatic void lbc_summary_metadata(cJSON *root);")
 edit("main/autopid.c","                parse_elm327_response(auto_pid_buf, &response);","                memset(response.data,0,sizeof(response.data));\n                parse_elm327_response(auto_pid_buf, &response);")
 edit("main/autopid.c",'''        char* formatted = formatNumberPrecision(item->valuedouble);
         item->valuedouble = atof(formatted);''','''        if (item->string && !strncmp(item->string,"HV_C_V_",7))

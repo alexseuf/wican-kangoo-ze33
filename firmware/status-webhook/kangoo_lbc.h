@@ -5,9 +5,20 @@
 #include <stddef.h>
 #include <stdbool.h>
 #define LBC_PROFILE_NAME "Renault: Kangoo Z.E. 33 - Cells (experimental)"
+#define LBC_COUNTER_PROFILE_NAME "Renault: Kangoo Z.E. 33 - Cells + BMS counters (experimental)"
+#define LBC_GROUP_COUNT 5
+static inline bool lbc_pid_supported(uint8_t pid) {
+    return pid==0x04 || pid==0x41 || pid==0x42 || pid==0x66 || pid==0x61;
+}
+static inline unsigned lbc_group_count(uint8_t pid) {
+    return pid==0x41?62:pid==0x42?34:pid==0x04?4:pid==0x66?2:pid==0x61?1:0;
+}
+static inline uint32_t lbc_period_ms(uint8_t pid) {
+    return pid==0x66 || pid==0x61 ? 300000 : 60000;
+}
 static inline bool lbc_read_allowed(uint32_t id, const uint8_t d[8], uint8_t pid) {
     return id==0x79B && d[0]==2 && d[1]==0x21 && d[2]==pid &&
-           (pid==0x04 || pid==0x41 || pid==0x42);
+           lbc_pid_supported(pid);
 }
 static inline size_t lbc_offset(size_t payload_offset) {
     return payload_offset < 6 ? payload_offset+2 :
@@ -22,7 +33,8 @@ typedef struct {
 } lbc_wire_t;
 static inline bool lbc_length_valid(uint8_t pid,size_t len) {
     return (pid==0x41 && len==126) || (pid==0x42 && (len==70 || len==74)) ||
-           (pid==0x04 && len>=14 && len<=128);
+           (pid==0x04 && len>=14 && len<=128) ||
+           (pid==0x66 && len==14) || (pid==0x61 && len==20);
 }
 static inline bool lbc_wire_accept(lbc_wire_t *s,uint8_t d[8],unsigned dlc,uint8_t pid) {
     s->last_dlc=dlc;
@@ -68,4 +80,23 @@ static inline bool lbc_temperature_c(unsigned raw,int *out) {
     if(!out || raw>100) return false;
     *out=(int)raw-40;
     return true;
+}
+
+// Source-derived experimental counters. 2166 data starts after 61 66.
+// 2161 byte 10 (payload index) is raw SOH*2 in the Kangoo reference;
+// CanZE ZOE describes this position as minimum SOH, not the average.
+static inline bool lbc_counter_value(const uint8_t *d,size_t n,uint8_t pid,unsigned i,double *out) {
+    if(!out || !lbc_response_valid(d,n,pid)) return false;
+    if(pid==0x66 && i<2) {
+        size_t k=2+2*i;
+        unsigned v=((unsigned)d[lbc_offset(k)]<<8)|d[lbc_offset(k+1)];
+        if(v==65535) return false; // possible unavailable sentinel
+        *out=v; return true;
+    }
+    if(pid==0x61 && i==0) {
+        unsigned v=d[lbc_offset(10)];
+        if(v>210) return false;
+        *out=v*0.5; return true;
+    }
+    return false;
 }

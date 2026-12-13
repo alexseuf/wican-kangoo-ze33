@@ -73,6 +73,36 @@ int main(void){
         assert(!lbc_wire_accept(&w,d,8,0x42));
         assert(!lbc_response_valid(d,n,0x42));
     }
+    // Synthetic complete ISO-TP fixtures, not a captured vehicle response.
+    for(unsigned j=0;j<2;j++){
+        uint8_t pid=j?0x61:0x66;
+        size_t len=j?20:14;
+        memset(d,0,24);
+        d[0]=0x10;d[1]=len;d[2]=0x61;d[3]=pid;d[8]=0x21;d[16]=0x22;
+        d[4]=0;d[5]=12;d[6]=0x04;d[7]=0xd2;d[13]=172;
+        lbc_wire_t w={0};
+        assert(lbc_wire_accept(&w,d,8,pid));
+        assert(lbc_wire_accept(&w,d+8,8,pid));
+        assert(lbc_wire_accept(&w,d+16,j?8:2,pid));
+        assert(w.remaining==0 && !strcmp(w.reason,"complete"));
+        double val;
+        assert(lbc_counter_value(d,24,pid,0,&val) && val==(j?86:12));
+        if(!j) {
+            assert(lbc_counter_value(d,24,pid,1,&val) && val==1234);
+            d[6]=d[7]=255;
+            assert(!lbc_counter_value(d,24,pid,1,&val));
+        } else {
+            d[13]=255;assert(!lbc_counter_value(d,24,pid,0,&val));
+        }
+        assert(!lbc_counter_value(d,16,pid,0,&val));
+        d[16]=0x23;assert(!lbc_response_valid(d,24,pid));
+        d[16]=0x22;d[1]=len-1;assert(!lbc_response_valid(d,24,pid));
+        uint8_t read[8]={2,0x21,pid};
+        assert(lbc_read_allowed(0x79b,read,pid));
+        assert(!lbc_read_allowed(0x79b,read,0));
+        assert(!lbc_read_allowed(0x7e4,read,pid));
+        read[1]=0x3b;assert(!lbc_read_allowed(0x79b,read,pid));
+    }
     int c=0;
     assert(lbc_temperature_c(45,&c) && c==5);
     assert(lbc_temperature_c(46,&c) && c==6);

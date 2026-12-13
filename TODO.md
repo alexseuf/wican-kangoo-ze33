@@ -118,3 +118,5 @@ Fixed ten-minute limit deliberately retained in this build: pinned native voltag
 - [x] Verify v0.17 mirror SHA-256, boot, and retry after safe TWAI stop; confirm manifest check in maintenance.
 - [ ] Verify the ESP32 downloads and confirms the next newer mirrored image end to end using native HTTPS OTA.
 - [ ] Investigate why a queued native TWAI frame remained pending after the v0.15 software fault latch. Preserve native bus-off behavior and verify cleanup disconnected before any vehicle retry.
+
+- [ ] v0.20 experimental 2166/2161: CI, disconnected bench, explicit operator-controlled ZE33 validation of actual payload lengths, offsets, BMS SOH interpretation, plausibility, freshness and HA IDs; do not promote/flash automatically. Full/partial counts and other BMS parameters pending model-specific evidence.

@@ -8,6 +8,7 @@
 #include <strings.h>
 #include "kangoo_v011_profile.h"
 #include "kangoo_v012_cells.h"
+#include "kangoo_v020_counters.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "esp_app_desc.h"
@@ -575,6 +576,11 @@ static esp_err_t get_kangoo_profile(httpd_req_t *req) {
     httpd_resp_set_hdr(req, "Content-Disposition", "attachment; filename=kangoo-ze33-v011-car-data.json");
     return httpd_resp_sendstr(req, kangoo_v011_profile);
 }
+static esp_err_t get_kangoo_counters(httpd_req_t *req) {
+    httpd_resp_set_type(req, "application/json");
+    httpd_resp_set_hdr(req, "Content-Disposition", "attachment; filename=kangoo-ze33-v020-bms-counters.json");
+    return httpd_resp_sendstr(req, kangoo_v020_counters);
+}
 static esp_err_t get_kangoo_cells(httpd_req_t *req) {
     httpd_resp_set_type(req, "application/json");
     httpd_resp_set_hdr(req, "Content-Disposition", "attachment; filename=kangoo-ze33-v012-cells.json");
@@ -585,10 +591,12 @@ void lilygo_ota_register(httpd_handle_t server) {
     const httpd_uri_t post = {.uri = "/firmware", .method = HTTP_POST, .handler = post_action};
     const httpd_uri_t profile = {.uri = "/kangoo-profile.json", .method = HTTP_GET, .handler = get_kangoo_profile};
     const httpd_uri_t cells = {.uri = "/kangoo-cells.json", .method = HTTP_GET, .handler = get_kangoo_cells};
+    const httpd_uri_t counters = {.uri = "/kangoo-counters.json", .method = HTTP_GET, .handler = get_kangoo_counters};
     bool ok = httpd_register_uri_handler(server, &get) == ESP_OK &&
               httpd_register_uri_handler(server, &post) == ESP_OK &&
               httpd_register_uri_handler(server, &profile) == ESP_OK &&
-              httpd_register_uri_handler(server, &cells) == ESP_OK;
+              httpd_register_uri_handler(server, &cells) == ESP_OK &&
+              httpd_register_uri_handler(server, &counters) == ESP_OK;
     portENTER_CRITICAL(&lock); status.server_ready = ok; portEXIT_CRITICAL(&lock);
 }
 static void confirm_boot(void *arg) {

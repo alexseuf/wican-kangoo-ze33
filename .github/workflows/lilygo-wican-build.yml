@@ -6,6 +6,7 @@ on:
       - 'firmware/status-webhook/**'
       - 'vehicle_profiles/kangoo-ze33-v011-car-data.json'
       - 'vehicle_profiles/kangoo-ze33-v012-cells.json'
+      - 'vehicle_profiles/kangoo-ze33-v020-bms-counters.json'
       - 'tests/test_profile.py'
       - 'diagnostics/passive_can/components/status_rgb/**'
       - '.github/workflows/lilygo-wican-build.yml'
@@ -109,6 +110,7 @@ jobs:
           (out / 'wican-lilygo-update.json').write_text(json.dumps(meta, separators=(',',':')) + '\n')
           shutil.copyfile('vehicle_profiles/kangoo-ze33-v011-car-data.json', out / 'kangoo-ze33-v011-car-data.json')
           shutil.copyfile('vehicle_profiles/kangoo-ze33-v012-cells.json', out / 'kangoo-ze33-v012-cells.json')
+          shutil.copyfile('vehicle_profiles/kangoo-ze33-v020-bms-counters.json', out / 'kangoo-ze33-v020-bms-counters.json')
           print(meta)
           PY
       - uses: actions/upload-artifact@v4
@@ -118,12 +120,12 @@ jobs:
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:
-          name: wican-lilygo-v019-ota-memory
+          name: wican-lilygo-v020-ota-memory
           path: build-lilygo/flash-package/
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:
-          name: wican-lilygo-v019-debug-symbols
+          name: wican-lilygo-v020-debug-symbols
           path: |
             build-lilygo/*.elf
             build-lilygo/*.map

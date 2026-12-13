@@ -5,12 +5,12 @@ static struct {
     lbc_wire_t wire;
     unsigned attempts, decoded, parser_bytes;
     const char *result;
-} lbc_diag[3];
+} lbc_diag[LBC_GROUP_COUNT];
 static uint8_t lbc_temperature_raw[4];
 static bool lbc_temperature_raw_valid;
-static unsigned lbc_index(uint8_t pid) {return pid==0x04?2:pid-0x41;}
+static unsigned lbc_index(uint8_t pid) {return pid==0x41?0:pid==0x42?1:pid==0x04?2:pid==0x66?3:4;}
 void lilygo_lbc_wire_result(uint8_t pid,const lbc_wire_t *wire) {
-    if(pid!=0x41 && pid!=0x42 && pid!=0x04) return;
+    if(!lbc_pid_supported(pid)) return;
     portENTER_CRITICAL(&lbc_diag_lock);
     lbc_diag[lbc_index(pid)].wire=*wire;
     portEXIT_CRITICAL(&lbc_diag_lock);
@@ -34,8 +34,8 @@ void lilygo_lbc_diag_json(cJSON *root) {
     portEXIT_CRITICAL(&lbc_diag_lock);
     cJSON *o=cJSON_AddObjectToObject(root,"lbc_diagnostics");
     if(!o) return;
-    const char *names[]={"2141","2142","2104"};
-    for(unsigned i=0;i<3;i++) {
+    const char *names[]={"2141","2142","2104","2166","2161"};
+    for(unsigned i=0;i<LBC_GROUP_COUNT;i++) {
         cJSON *g=cJSON_AddObjectToObject(o,names[i]);
         if(!g) continue;
         cJSON_AddNumberToObject(g,"attempts",copy[i].attempts);
@@ -86,17 +86,23 @@ void lilygo_lbc_diag_json(cJSON *root) {
 }
 static bool lbc_profile_selected(void) {
     return all_pids && all_pids->vehicle_model &&
-           strcmp(all_pids->vehicle_model, LBC_PROFILE_NAME)==0;
+           (strcmp(all_pids->vehicle_model, LBC_PROFILE_NAME)==0 ||
+            strcmp(all_pids->vehicle_model, LBC_COUNTER_PROFILE_NAME)==0);
 }
 static uint8_t lbc_group_pid(const pid_data2_t *p) {
     if (!lbc_profile_selected() || p->pid_type!=PID_SPECIFIC || !p->cmd) return 0;
     if (!strcmp(p->cmd,"2141\r")) return 0x41;
     if (!strcmp(p->cmd,"2142\r")) return 0x42;
     if (!strcmp(p->cmd,"2104\r")) return 0x04;
+    if (!strcmp(all_pids->vehicle_model,LBC_COUNTER_PROFILE_NAME)) {
+        if (!strcmp(p->cmd,"2166\r")) return 0x66;
+        if (!strcmp(p->cmd,"2161\r")) return 0x61;
+    }
     return 0;
 }
 static bool lbc_eval_group(pid_data2_t *p, uint8_t pid) {
-    unsigned count=pid==0x41?62:pid==0x42?34:4;
+    unsigned count=lbc_group_count(pid);
+    if (!count) return false;
     if (!p->parameters || p->parameters_count!=count || !p->init)
         return lbc_result(pid,"invalid_group_config",0,false);
     if (strcmp(p->init,"ATSH79B\rATFCSH79B\rATFCSD300000\rATFCSM1\rATCRA7BB\r"))
@@ -105,7 +111,7 @@ static bool lbc_eval_group(pid_data2_t *p, uint8_t pid) {
     for (unsigned i=0;i<count;i++) {
         parameter_t *param=&p->parameters[i];
         param->value=FLT_MAX; param->failed=true;
-        wc_timer_set(&param->timer,60000);
+        wc_timer_set(&param->timer,lbc_period_ms(pid));
     }
     unsigned group_index=lbc_index(pid);
     portENTER_CRITICAL(&lbc_diag_lock);
@@ -137,7 +143,10 @@ static bool lbc_eval_group(pid_data2_t *p, uint8_t pid) {
     for(unsigned i=0;i<count;i++){
         parameter_t *param=&p->parameters[i];
         char name[32], expr[48];
-        if(pid==0x04){
+        if(pid==0x66 || pid==0x61){
+            snprintf(name,sizeof(name),"%s",pid==0x61?"BMS_SOH_MIN":i==0?"BMS_QUICK_CHARGE_COUNT":"BMS_NORMAL_CHARGE_COUNT");
+            snprintf(expr,sizeof(expr),"%s",pid==0x61?"B13*0.5":i==0?"[B4:B5]":"[B6:B7]");
+        }else if(pid==0x04){
             snprintf(name,sizeof(name),"HV_T_%u",i+1);
             snprintf(expr,sizeof(expr),"B%u",(unsigned)lbc_offset(4+i*3));
         }else{
@@ -150,7 +159,12 @@ static bool lbc_eval_group(pid_data2_t *p, uint8_t pid) {
         if(!param->name || !param->expression || strcmp(param->name,name) || strcmp(param->expression,expr) ||
            !evaluate_expression((uint8_t*)param->expression,elm327_response.data,0,&values[i]) ||
            !isfinite(values[i])) return lbc_result(pid,"expression_validation",elm327_response.length,false);
-        if(pid==0x04){
+        if(pid==0x66 || pid==0x61){
+            double checked;
+            if(!lbc_counter_value(elm327_response.data,elm327_response.length,pid,i,&checked) ||
+               fabs(values[i]-checked)>0.0001)
+                return lbc_result(pid,"counter_range_or_scale",elm327_response.length,false);
+        }else if(pid==0x04){
             unsigned b=elm327_response.data[lbc_offset(4+i*3)];
             int corrected;
             if(values[i]!=(double)b || !lbc_temperature_c(b,&corrected))
@@ -187,8 +201,10 @@ static bool lbc_value_fresh(const char *name) {
         g=n<=62?0:1;
     else if (sscanf(name,"HV_T_%u%n",&n,&consumed)==1 && !name[consumed] && n>=1 && n<=4)
         g=2;
+    else if (!strcmp(name,"BMS_QUICK_CHARGE_COUNT") || !strcmp(name,"BMS_NORMAL_CHARGE_COUNT")) g=3;
+    else if (!strcmp(name,"BMS_SOH_MIN")) g=4;
     else return true;
-    return lbc_snapshot_group[g] && esp_timer_get_time()-lbc_snapshot_group[g]<=75000000LL;
+    return lbc_snapshot_group[g] && esp_timer_get_time()-lbc_snapshot_group[g]<=(g>=3?315000000LL:75000000LL);
 }
 static bool lbc_add_summary(cJSON *root) {
     if(!root || !lbc_snapshot_group[0] || !lbc_snapshot_group[1]) return false;
