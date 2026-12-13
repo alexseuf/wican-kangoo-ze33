@@ -33,3 +33,24 @@ python3 patch_sensor.py --registry /config/custom_components/wican/__init__.py
 Restart Home Assistant Core once to import the change. The next valid WiCAN
 webhook refreshes the version. The backup is `__init__.py.upstream-f7f0b20.bak`.
 The original sensor lifecycle patch and its backup are unaffected.
+
+## LILYGO firmware diagnostics (2026-12-13)
+
+Source contract: [v0.18 webhook](https://github.com/alexseuf/wican-kangoo-ze33/blob/2573b5f33dc63b7f80a1654eb873f3b5f6e1aec9/firmware/status-webhook/lilygo_webhook.c) carries a compact status object plus AutoPID. The detailed CAN/TWAI, polling, LBC and stage heap objects are only in GET /check_status; OTA and heap snapshot fields in GET /firmware. Do not invent missing fields or add these large objects to the existing ESP32 webhook. Live HA reported firmware 0.17; v0.18 was the latest published release, v0.19 a separate test candidate. The existing 117 vehicle sensors are left unchanged.
+
+New overlay adds diagnostic sensors to the existing wican entry only for LILYGO hardware. Existing IDs and history are retained. Push fields are accepted from the existing validated dispatcher only, missing data clears the value and ages expire. Detailed local GET fields are mapped by a strict allowlist, require a recent real push, local configured host, bounded responses, no redirects and matching device identity/version. No POST, ECU queries, CAN mode change, firmware update or remote activation. A single shared request pair serves all direct sensors. HTTP errors, missing fields and stale data become unavailable, never zero. No raw payload, private addresses or identifiers in the export. The dashboard automatically finds the new diagnostic entities by the lilygo_diag_ name prefix.
+
+The automatic HTTP poll is **disabled by default** because v0.18 had severe heap pressure during OTA. After disconnected validation, an explicit update_entity action on one direct diagnostic sensor reads the two endpoints; the optional installer flag --enable-http-polling enables at most one pair per 120 seconds while fresh pushes continue. The first GET is still additional load, so do not manually refresh or enable periodic polling during OTA, and keep it off until runtime qualification. A busy/maintenance result prevents the larger status request. Missing /firmware or identity causes the direct fields to be unavailable. No claim of on-device test is made.
+
+### Install from HA SSH terminal
+
+Fetch patch_sensor.py, install_diagnostics.py, lilygo_diagnostic_fields.py and lilygo_diagnostics.py from the same commit in this directory into one temporary directory. Then run:
+
+```sh
+python3 install_diagnostics.py --check /config/custom_components/wican
+python3 install_diagnostics.py /config/custom_components/wican
+ha core restart
+````
+The check requires the previously installed lifecycle patch and its exact upstream backup; it refuses unknown source revisions, mismatched local module files or backup. No config-entry removal. To roll back, restore sensor.py.pre-lilygo-diagnostics.bak as sensor.py and restart Core; the two unreferenced overlay modules may remain. To enable optional periodic HTTP later, rerun with --enable-http-polling and restart. To disable again, rerun without the flag. The published overlay is new, not a byte-for-byte export of the local Python installation. The existing lifecycle and registry patch remain in this folder.
+
+Validation: exact upstream patch compile, installer checks, and mapping regression tests are included in CI; live installation and sensor readback still pending. Live dashboard save and readback completed; the public export omits the private router tracker as before. See integration-inventory.json for the sanitized live entity inventory.

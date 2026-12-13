@@ -250,7 +250,7 @@
             },
             {
               "type": "markdown",
-              "content": "**WiCAN-Integration · LILYGO**\n\nFirmware laut HA-Geräteregister: **{{ device_attr(device_id('sensor.wican_device_wifi_rssi'), 'sw_version') or 'unbekannt' }}**\n\nLokale Webhook-Telemetrie aktiv; SoC-Prüfstand-Build getrennt von der passiven Standardfirmware.\n\n[Projektstatus und Git-Commits](https://github.com/alexseuf/wican-kangoo-ze33/blob/main/STATUS.md)"
+              "content": "**WiCAN-Integration · LILYGO**\n\nFirmware laut HA-Geräteregister: **{{ device_attr(device_id('sensor.wican_device_wifi_rssi'), 'sw_version') or 'unbekannt' }}**\n\nWLAN-Station: **{{ state_attr('sensor.wican_device_wifi_mode', 'sta_status') or 'unbekannt' }}**\n\nLetzter empfangener WLAN-Messwert: **{{ as_local(states.sensor.wican_device_wifi_rssi.last_reported).strftime('%d.%m.%Y %H:%M:%S') if has_value('sensor.wican_device_wifi_rssi') else 'nicht verfügbar' }}**\n\n[Projektstatus und Git-Commits](https://github.com/alexseuf/wican-kangoo-ze33/blob/main/STATUS.md)"
             },
             {
               "type": "tile",
@@ -329,6 +329,20 @@
               "tap_action": {
                 "action": "more-info"
               }
+            }
+          ]
+        },
+        {
+          "type": "grid",
+          "cards": [
+            {
+              "type": "heading",
+              "heading": "Firmware- und Kommunikationsdiagnose",
+              "icon": "mdi:memory"
+            },
+            {
+              "type": "markdown",
+              "content": "{% set ids = integration_entities('wican') | select('search', 'lilygo_diag_') | sort | list %}\n{% if ids | length == 0 %}\nZusätzliche Diagnoseentitäten erscheinen nach Installation des WiCAN-Diagnosepatches. Die Fahrzeugmesswerte bleiben davon unabhängig.\n{% else %}\n| Diagnose | Wert |\n| :--- | :--- |\n{% for id in ids %}\n| {{ state_attr(id, 'friendly_name') or id }} | {{ states(id) }} {{ state_attr(id, 'unit_of_measurement') or '' }} |\n{% endfor %}\n{% endif %}\n\n[Diagnosepatch und Installation](https://github.com/alexseuf/wican-kangoo-ze33/tree/main/homeassistant/ha-wican-fix)"
             }
           ]
         }
@@ -551,7 +565,7 @@
             {
               "type": "markdown",
               "title": "Aktueller Zellstatus",
-              "content": "{% set now_s = as_timestamp(now()) %}\n{% macro valid(id) -%}\n{%- set s = states(id) -%}\n{%- if is_state('binary_sensor.wican_device_ecu_status','on') and is_number(s) and states[id] is defined and states[id] is not none and 0 <= now_s - as_timestamp(states[id].last_reported,0) <= 120 -%}1{%- else -%}0{%- endif -%}\n{%- endmacro %}\n{% set summary_ids=[\"sensor.wican_device_hv_c_v_min\",\"sensor.wican_device_hv_c_v_max\",\"sensor.wican_device_hv_c_v_avg\",\"sensor.wican_device_hv_c_v_delta_mv\",\"sensor.wican_device_hv_c_v_min_no\",\"sensor.wican_device_hv_c_v_max_no\"] %}\n{% set ns=namespace(count=0, volts=[]) %}\n{% for i in range(1,97) %}\n{% set id='sensor.wican_device_hv_c_v_%03d'|format(i) %}\n{% if valid(id)=='1' and 2 <= states(id)|float <= 5 %}\n{% set ns.count=ns.count+1 %}{% set ns.volts=ns.volts+[(i,states(id)|float)] %}\n{% endif %}\n{% endfor %}\n**Empfangene Zellwerte: {{ ns.count }} / 96**\n\n{% if ns.count == 0 %}\nNoch keine aktuellen Zellspannungen empfangen. Das experimentelle Zellprofil muss nach erfolgreicher Firmware- und Fahrzeugprüfung ausgewählt werden.\n{% elif ns.count < 96 %}\nTeilantwort: Zellstatistik erst bei vollständigem Datensatz.\n{% elif summary_ids | length == 6 and (summary_ids | map('states') | select('is_number') | list | count == 6) and valid(summary_ids[0])=='1' and valid(summary_ids[1])=='1' and valid(summary_ids[2])=='1' and valid(summary_ids[3])=='1' and valid(summary_ids[4])=='1' and valid(summary_ids[5])=='1' %}\n| Kennwert | Wert |\n|:---|---:|\n| Minimum | {{ '%.3f'|format(states(summary_ids[0])|float) }} V · Zelle {{ states(summary_ids[4])|int }} |\n| Maximum | {{ '%.3f'|format(states(summary_ids[1])|float) }} V · Zelle {{ states(summary_ids[5])|int }} |\n| Durchschnitt | {{ '%.3f'|format(states(summary_ids[2])|float) }} V |\n| Differenz | {{ states(summary_ids[3])|int }} mV |\n| Summe der Zellwerte | {{ '%.3f'|format(ns.volts|map(attribute=1)|sum) }} V |\n{% else %}\nAlle 96 Einzelwerte empfangen; gültige gemeinsame Firmware-Zellstatistik noch nicht verfügbar.\n{% endif %}\n\n*HA-Empfangsalter maximal 120 s; dies ist kein Nachweis des exakten Messzeitpunkts im Fahrzeug.*",
+              "content": "{% set now_s = as_timestamp(now()) %}\n{% macro valid(id) -%}\n{%- set s = states(id) -%}\n{%- if is_state('binary_sensor.wican_device_ecu_status','on') and is_number(s) and states[id] is defined and states[id] is not none and 0 <= now_s - as_timestamp(states[id].last_reported,0) <= 120 -%}1{%- else -%}0{%- endif -%}\n{%- endmacro %}\n{% set summary_ids=[\"sensor.wican_device_hv_c_v_min\",\"sensor.wican_device_hv_c_v_max\",\"sensor.wican_device_hv_c_v_avg\",\"sensor.wican_device_hv_c_v_delta_mv\",\"sensor.wican_device_hv_c_v_min_no\",\"sensor.wican_device_hv_c_v_max_no\"] %}\n{% set ns=namespace(count=0, volts=[]) %}\n{% for i in range(1,97) %}\n{% set id='sensor.wican_device_hv_c_v_%03d'|format(i) %}\n{% if valid(id)=='1' and 2 <= states(id)|float <= 5 %}\n{% set ns.count=ns.count+1 %}{% set ns.volts=ns.volts+[(i,states(id)|float)] %}\n{% endif %}\n{% endfor %}\n**Empfangene Zellwerte: {{ ns.count }} / 96**\n\n{% set last = states('input_text.kangoo_letzter_gueltiger_zellsatz')|int(0) %}\n**Letzter gültiger Zellwertsatz (HA-Empfang):** {{ last|timestamp_custom('%d.%m.%Y %H:%M:%S',true) if last > 0 else 'Noch nicht gespeichert' }}\n{% if last > 0 %}\n**Alter:** {{ ((now_s-last)/60)|int }} min {{ ((now_s-last)|int)%60 }} s\n{% endif %}\n\n\n{% if ns.count == 0 %}\nNoch keine aktuellen Zellspannungen empfangen. Das experimentelle Zellprofil muss nach erfolgreicher Firmware- und Fahrzeugprüfung ausgewählt werden.\n{% elif ns.count < 96 %}\nTeilantwort: Zellstatistik erst bei vollständigem Datensatz.\n{% elif summary_ids | length == 6 and (summary_ids | map('states') | select('is_number') | list | count == 6) and valid(summary_ids[0])=='1' and valid(summary_ids[1])=='1' and valid(summary_ids[2])=='1' and valid(summary_ids[3])=='1' and valid(summary_ids[4])=='1' and valid(summary_ids[5])=='1' %}\n| Kennwert | Wert |\n|:---|---:|\n| Minimum | {{ '%.3f'|format(states(summary_ids[0])|float) }} V · Zelle {{ states(summary_ids[4])|int }} |\n| Maximum | {{ '%.3f'|format(states(summary_ids[1])|float) }} V · Zelle {{ states(summary_ids[5])|int }} |\n| Durchschnitt | {{ '%.3f'|format(states(summary_ids[2])|float) }} V |\n| Differenz | {{ states(summary_ids[3])|int }} mV |\n| Summe der Zellwerte | {{ '%.3f'|format(ns.volts|map(attribute=1)|sum) }} V |\n{% else %}\nAlle 96 Einzelwerte empfangen; gültige gemeinsame Firmware-Zellstatistik noch nicht verfügbar.\n{% endif %}\n\n*HA-Empfangsalter maximal 120 s; dies ist kein Nachweis des exakten Messzeitpunkts im Fahrzeug.*",
               "entity_id": [
                 "binary_sensor.wican_device_ecu_status",
                 "sensor.wican_device_hv_c_v_001",
@@ -730,9 +744,9 @@
                   "name": "Zellspannung",
                   "type": "bar",
                   "x": "$ex Array.from({length:96},(_,i)=>i+1)",
-                  "y": "$ex Array.from({length:96},(_,i)=>{const s=hass.states[\"sensor.wican_device_hv_c_v_\"+String(i+1).padStart(3,\"0\")];const v=Number(s?.state);const age=Date.now()-Date.parse(s?.last_reported||s?.last_updated||\"\");return hass.states[\"binary_sensor.wican_device_ecu_status\"]?.state===\"on\" && s && Number.isFinite(v) && v>=2 && v<=5 && age>=0 && age<=120000 ? v : null;})",
+                  "y": "$ex Array.from({length:96},(_,i)=>{const s=hass.states[\"sensor.wican_device_hv_c_v_\"+String(i+1).padStart(3,\"0\")];const v=Number(s?.state);const m=/^(\\d+):([01]{96})$/.exec(hass.states[\"input_text.kangoo_zellgueltigkeit\"]?.state||\"\");const fresh=m&&Math.abs(Date.now()/1000-Number(m[1]))<=30;return hass.states[\"binary_sensor.wican_device_ecu_status\"]?.state===\"on\" && fresh && m[2][i]===\"1\" && s && Number.isFinite(v) && v>=2 && v<=5 ? v : null;})",
                   "marker": {
-                    "color": "$ex (()=>{const a=Array.from({length:96},(_,i)=>{const s=hass.states[\"sensor.wican_device_hv_c_v_\"+String(i+1).padStart(3,\"0\")];const v=Number(s?.state);const age=Date.now()-Date.parse(s?.last_reported||s?.last_updated||\"\");return hass.states[\"binary_sensor.wican_device_ecu_status\"]?.state===\"on\" && s && Number.isFinite(v) && v>=2 && v<=5 && age>=0 && age<=120000 ? v : null;});const b=a.filter(v=>v!==null);const lo=Math.min(...b),hi=Math.max(...b);return a.map(v=>v===null?\"#9e9e9e\":b.length===96&&lo!==hi&&v===lo?\"#1976d2\":b.length===96&&lo!==hi&&v===hi?\"#d32f2f\":\"#43a047\");})()"
+                    "color": "$ex (()=>{const a=Array.from({length:96},(_,i)=>{const s=hass.states[\"sensor.wican_device_hv_c_v_\"+String(i+1).padStart(3,\"0\")];const v=Number(s?.state);const m=/^(\\d+):([01]{96})$/.exec(hass.states[\"input_text.kangoo_zellgueltigkeit\"]?.state||\"\");const fresh=m&&Math.abs(Date.now()/1000-Number(m[1]))<=30;return hass.states[\"binary_sensor.wican_device_ecu_status\"]?.state===\"on\" && fresh && m[2][i]===\"1\" && s && Number.isFinite(v) && v>=2 && v<=5 ? v : null;});const b=a.filter(v=>v!==null);const lo=Math.min(...b),hi=Math.max(...b);return a.map(v=>v===null?\"#9e9e9e\":b.length===96&&lo!==hi&&v===lo?\"#1976d2\":b.length===96&&lo!==hi&&v===hi?\"#d32f2f\":\"#43a047\");})()"
                   },
                   "hovertemplate": "Zelle %{x}: %{y:.3f} V<extra></extra>"
                 }
@@ -757,7 +771,7 @@
                 },
                 "yaxis": {
                   "title": "Spannung (V)",
-                  "range": "$ex (()=>{const a=(Array.from({length:96},(_,i)=>{const s=hass.states[\"sensor.wican_device_hv_c_v_\"+String(i+1).padStart(3,\"0\")];const v=Number(s?.state);const age=Date.now()-Date.parse(s?.last_reported||s?.last_updated||\"\");return hass.states[\"binary_sensor.wican_device_ecu_status\"]?.state===\"on\" && s && Number.isFinite(v) && v>=2 && v<=5 && age>=0 && age<=120000 ? v : null;})).filter(v=>v!==null);if(!a.length)return [2,5];const lo=Math.min(...a),hi=Math.max(...a);const pad=Math.max(0.01,(hi-lo)*0.15);return [Math.floor((lo-pad)*100)/100,Math.ceil((hi+pad)*100)/100];})()",
+                  "range": "$ex (()=>{const a=(Array.from({length:96},(_,i)=>{const s=hass.states[\"sensor.wican_device_hv_c_v_\"+String(i+1).padStart(3,\"0\")];const v=Number(s?.state);const m=/^(\\d+):([01]{96})$/.exec(hass.states[\"input_text.kangoo_zellgueltigkeit\"]?.state||\"\");const fresh=m&&Math.abs(Date.now()/1000-Number(m[1]))<=30;return hass.states[\"binary_sensor.wican_device_ecu_status\"]?.state===\"on\" && fresh && m[2][i]===\"1\" && s && Number.isFinite(v) && v>=2 && v<=5 ? v : null;})).filter(v=>v!==null);if(!a.length)return [2,5];const lo=Math.min(...a),hi=Math.max(...a);const pad=Math.max(0.01,(hi-lo)*0.15);return [Math.floor((lo-pad)*100)/100,Math.ceil((hi+pad)*100)/100];})()",
                   "tickformat": ".3f"
                 }
               },
@@ -886,7 +900,8 @@
               "grid_options": {
                 "columns": "full",
                 "rows": "auto"
-              }
+              },
+              "validity_entity": "input_text.kangoo_zellgueltigkeit"
             }
           ]
         }

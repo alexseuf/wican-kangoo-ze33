@@ -23,3 +23,7 @@ RSSI telemetry uses the firmware's actual station AP RSSI in dBm, and is also ca
 The deployed v0.01 board has confirmed real RSSI and uptime over the LAN HTTP webhook. External HTTPS failed during connection setup; do not disable certificate checks. The RSSI helper now binds the actual discovered sensor directly, with an age check. v0.02 preserves an existing manually configured RFC1918 local webhook when HA re-registers the same webhook path using HTTPS; deliberate changes can use replace_url:true. Numeric voltage is null when unmeasured. Keep all private URLs and webhook IDs out of GitHub.
 
 v0.03: sensor.kangoo_obd_soc is a numeric template helper expecting sensor.wican_device_soc, unavailable before actual validated data; checks range and last report age. Dashboard shows live SoC and 24-hour history when available, plus registry firmware version. No active controls. The isolated bench firmware sends null SOC rather than fixture readings. The WiCAN local lifecycle fix was installed and validated across Core restart and integration reload; future Marketplace upgrades may overwrite the patch.
+
+## v0.18 diagnostic coverage
+
+See [local integration diagnostics overlay](ha-wican-fix/README.md#lilygo-firmware-diagnostics-2026-12-13) and [sanitized live inventory](ha-wican-fix/integration-inventory.json). Existing vehicle sensors retained; direct diagnostics are optional and not yet installed. Live dashboard updated and exported.

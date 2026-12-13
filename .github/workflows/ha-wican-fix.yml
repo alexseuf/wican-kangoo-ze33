@@ -27,3 +27,13 @@ jobs:
           python3 homeassistant/ha-wican-fix/patch_sensor.py --registry /tmp/wican-init.py
           python3 -m py_compile /tmp/wican-init.py
           test -f /tmp/wican-init.py.upstream-f7f0b20.bak
+          python3 homeassistant/ha-wican-fix/test_diagnostics.py -v
+          mkdir -p /tmp/wican-diag-test
+          cp /tmp/sensor.py /tmp/wican-diag-test/sensor.py
+          cp /tmp/sensor.py.upstream-f7f0b20.bak /tmp/wican-diag-test/sensor.py.upstream-f7f0b20.bak
+          python3 homeassistant/ha-wican-fix/install_diagnostics.py --check /tmp/wican-diag-test
+          python3 homeassistant/ha-wican-fix/install_diagnostics.py /tmp/wican-diag-test
+          python3 -m py_compile /tmp/wican-diag-test/*.py
+          python3 homeassistant/ha-wican-fix/install_diagnostics.py --check /tmp/wican-diag-test
+          python3 homeassistant/ha-wican-fix/install_diagnostics.py --enable-http-polling /tmp/wican-diag-test
+          python3 homeassistant/ha-wican-fix/install_diagnostics.py /tmp/wican-diag-test

@@ -46,3 +46,6 @@ Experimental, separately selectable Kangoo 96-cell profile using native ELM327 a
 
 - [x] Alternative hardware research: compare three LILYGO boards and record original schematic excerpts, supply isolation/ADC and memory details (hardware/board-comparison.md).
 - [ ] Optional future hardware evaluation (not approved for implementation): verify excerpt rendering, actual C5 pin mapping conflicts, ADC calibration/range and wake behavior, DC/USB backfeed, total standby current, CAN termination and automotive transient protection; only after operator selection audit target-specific WiCAN dependencies. No changes to current ESP32 firmware or vehicle power path.
+
+- [x] HA v0.18 source/registry comparison, live diagnostic dashboard update and sanitized dashboard/entity inventory synchronization.
+- [ ] Install and verify revision-checked LILYGO diagnostics overlay from HA terminal; validate accepted webhook metadata, actual entity IDs, unavailable/expiry and reload behavior. Test direct GET only on disconnected bench, avoid OTA and keep periodic polling off until qualified. Export verification of installed code after actual access; do not claim installed source sync from registry data alone.
