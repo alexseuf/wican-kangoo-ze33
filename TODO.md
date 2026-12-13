@@ -118,3 +118,5 @@ Fixed ten-minute limit deliberately retained in this build: pinned native voltag
 - [x] Verify v0.17 mirror SHA-256, boot, and retry after safe TWAI stop; confirm manifest check in maintenance.
 - [ ] Verify the ESP32 downloads and confirms the next newer mirrored image end to end using native HTTPS OTA.
 - [ ] Investigate why a queued native TWAI frame remained pending after the v0.15 software fault latch. Preserve native bus-off behavior and verify cleanup disconnected before any vehicle retry.
+- [x] Bench-test operator-click online upgrade to v0.18 and exact v0.17 browser file downgrade with COM3/CANable capture; verify saved CAN mode resumes.
+- [ ] Validate the v0.19 OTA memory candidate with HA webhook enabled and address post-start TX retry before qualifying connected-OBD OTA.
