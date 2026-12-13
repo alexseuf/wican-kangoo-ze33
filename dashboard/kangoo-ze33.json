@@ -904,6 +904,20 @@
               "validity_entity": "input_text.kangoo_zellgueltigkeit"
             }
           ]
+        },
+        {
+          "type": "grid",
+          "cards": [
+            {
+              "type": "heading",
+              "heading": "Batterielebensdauer und Ladehistorie",
+              "icon": "mdi:battery-clock"
+            },
+            {
+              "type": "markdown",
+              "content": "{% set ids = integration_entities('wican') %}\n{% set device = device_id('sensor.wican_device_wifi_rssi') %}\n{% set fields = [('bms_normal_charge_count','Normalladungen',''),('bms_quick_charge_count','Schnellladungen',''),('bms_soh_min','Minimaler BMS-SoH (vorläufig)',' %')] %}\n| Fahrzeugwert | Wert |\n| :--- | ---: |\n{% for suffix,label,unit in fields %}\n{% set ns = namespace(id=none) %}\n{% for id in ids if id.startswith('sensor.') and id.endswith('_' ~ suffix) %}\n{% if device_id(id) == device %}{% set ns.id = id %}{% endif %}\n{% endfor %}\n| {{ label }} | {% if ns.id and has_value(ns.id) and (as_timestamp(now()) - as_timestamp(states[ns.id].last_reported,0)) <= 45 %}{{ states(ns.id) }}{{ unit }}{% else %}Nicht verfügbar{% endif %} |\n{% endfor %}\n\nDie Werte werden erst nach bewusster Auswahl des experimentellen BMS-Profils und erfolgreicher Fahrzeugabfrage angezeigt. Ladeereignisse sind keine äquivalenten Vollzyklen. SOH-Zuordnung vorläufig."
+            }
+          ]
         }
       ]
     }
