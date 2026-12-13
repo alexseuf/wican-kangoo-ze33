@@ -53,4 +53,4 @@ Experimental, separately selectable Kangoo 96-cell profile using native ELM327 a
 - [x] Add live battery lifetime/charge history dashboard section; sync sanitized export.
 - [ ] v0.20 candidate CI completion, isolated bench and explicit stationary ZE33 verification; confirm actual PID lengths/labels and HA entities before promotion. No firmware installed.
 
-- [ ] Verify approved v0.20 release and versioned OTA mirror plus latest.json, then report direct BIN link; vehicle validation remains pending.
+- [x] Verify approved v0.20 release and versioned OTA mirror plus latest.json, then report direct BIN link; vehicle validation remains pending. Independent mirrored-blob SHA256 matched; see STATUS.md for final workflow API-check failure and alternative verification.
